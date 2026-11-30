@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { escolherPasta, gravarNaPasta, type PastaDoPc } from "./gravar-pasta";
+import { escolherPasta, gravarNaPasta, naoGravaEmPasta, type PastaDoPc } from "./gravar-pasta";
 
 function pastaFalsa(gravados: Record<string, Blob>, base = "", permissao: "granted" | "denied" = "granted"): PastaDoPc {
   return {
@@ -32,6 +32,15 @@ describe("escolherPasta", () => {
   it("erro ao pedir a permissão conta como negada", async () => {
     const p = { ...pastaFalsa({}), requestPermission: async () => { throw erro("SecurityError"); } };
     expect(await escolherPasta(async () => p)).toBe("negada");
+  });
+});
+
+describe("naoGravaEmPasta", () => {
+  it("Opera e Claude vão direto para o .zip; Chrome e Edge escolhem a pasta", () => {
+    expect(naoGravaEmPasta("Mozilla/5.0 Chrome/157.0.0.0 Safari/537.36 OPR/140.0.0.0")).toBe(true);
+    expect(naoGravaEmPasta("Mozilla/5.0 Claude/7.37095.0 Chrome/156.0.8078.100 Safari/537.36 MSIX")).toBe(true);
+    expect(naoGravaEmPasta("Mozilla/5.0 Chrome/157.0.0.0 Safari/537.36")).toBe(false);
+    expect(naoGravaEmPasta("Mozilla/5.0 Chrome/157.0.0.0 Safari/537.36 Edg/157.0.0.0")).toBe(false);
   });
 });
 

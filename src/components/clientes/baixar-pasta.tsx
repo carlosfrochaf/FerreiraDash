@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { FolderDown, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { escolherPasta, gravarNaPasta, type Arquivo, type PastaDoPc } from "@/lib/gravar-pasta";
+import { escolherPasta, gravarNaPasta, naoGravaEmPasta, type Arquivo, type PastaDoPc } from "@/lib/gravar-pasta";
 import { nomeSeguro } from "@/lib/pasta-cliente";
 
 type Pasta = { nome: string; arquivos: { caminhoNoZip: string; url: string }[]; fichas: { id: string; empresa: string | null }[] };
@@ -50,7 +50,7 @@ export function BaixarPasta({ clienteId }: { clienteId: string }) {
 
   async function salvar(soZip: boolean) {
     setAviso(null);
-    const escolha = soZip ? "sem-suporte" : await escolherPasta((window as ComEscolhaDePasta).showDirectoryPicker?.bind(window));
+    const escolha = soZip || naoGravaEmPasta(navigator.userAgent) ? "sem-suporte" : await escolherPasta((window as ComEscolhaDePasta).showDirectoryPicker?.bind(window));
     if (escolha === "cancelou") {
       setAviso({ texto: "Nada foi salvo: o navegador não recebeu a pasta.", erro: true, zip: true });
       return;

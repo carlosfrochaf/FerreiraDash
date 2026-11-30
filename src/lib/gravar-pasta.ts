@@ -32,6 +32,14 @@ export async function escolherPasta(abrir: ((o: { id: string }) => Promise<Pasta
   return { pasta };
 }
 
+/**
+ * Opera e o navegador embutido do Claude abrem a janela de pastas, mas não deixam o site gravar:
+ * devolvem "cancelado" mesmo com a pasta escolhida. Neles o .zip vai direto.
+ */
+export function naoGravaEmPasta(userAgent: string): boolean {
+  return /\b(OPR|Claude|Electron)\//.test(userAgent);
+}
+
 /** Cria a pasta do cliente (com subpastas) dentro da escolhida. */
 export async function gravarNaPasta(destino: PastaDoPc, nome: string, arquivos: Arquivo[]) {
   const raiz = await destino.getDirectoryHandle(nome, { create: true });

@@ -26,7 +26,7 @@ export function pastaDoTipo(tipo: TipoDoc): string {
 
 /** Tira o que o Windows não aceita em nome de arquivo. */
 export function nomeSeguro(s: string): string {
-  return s.replace(/[\\/:*?"<>|]+/g, "-").replace(/\s+/g, " ").trim().slice(0, 120) || "arquivo";
+  return s.replace(/[\\/:*?"<>|]+/g, "-").replace(/\s+/g, " ").trim().slice(0, 120).replace(/[. ]+$/, "") || "arquivo";
 }
 
 function extensao(nome: string, caminho: string): string {

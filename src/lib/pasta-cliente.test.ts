@@ -30,5 +30,6 @@ describe("nomeNoZip", () => {
   });
   it("tira caracteres que o Windows não aceita", () => {
     expect(nomeSeguro('a/b:c*?"<>|d')).toBe("a-b-c-d");
+    expect(nomeSeguro("Empresa S.A.")).toBe("Empresa S.A"); // Windows não aceita ponto no fim
   });
 });

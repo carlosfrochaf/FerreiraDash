@@ -40,7 +40,7 @@ function extensao(nome: string, caminho: string): string {
  */
 export function nomeNoZip(d: { tipo: TipoDoc; nome: string; caminho: string }, usados: Set<string>): string {
   const ext = extensao(d.nome, d.caminho);
-  let base = d.nome.replace(/(\.(pdf|docx?|odt|rtf|jpe?g|png|heic|webp))+$/i, "");
+  let base = d.nome.replace(/(\.(pdf|docx?|odt|rtf|jpe?g|png|heic|webp|mp3))+$/i, "");
   if (!base.trim()) base = rotuloTipo(d.tipo);
   base = nomeSeguro(base);
   const pasta = pastaDoTipo(d.tipo);

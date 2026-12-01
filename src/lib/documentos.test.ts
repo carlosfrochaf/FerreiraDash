@@ -27,8 +27,10 @@ describe("documentos", () => {
 
   it("arquivoAceito", () => {
     expect(arquivoAceito("application/pdf", 1000)).toBeNull();
-    expect(arquivoAceito("image/jpeg", 1000)).toBe("Envie em PDF (fotos viram PDF sozinhas).");
-    expect(arquivoAceito("application/zip", 10)).toBe("Envie em PDF (fotos viram PDF sozinhas).");
+    expect(arquivoAceito("audio/mpeg", 1000)).toBeNull();
+    expect(arquivoAceito("audio/ogg", 1000)).toBe("Envie PDF, foto ou áudio.");
+    expect(arquivoAceito("image/jpeg", 1000)).toBe("Envie PDF, foto ou áudio.");
+    expect(arquivoAceito("application/zip", 10)).toBe("Envie PDF, foto ou áudio.");
     expect(arquivoAceito("application/pdf", 11 * 1024 * 1024)).toBe("Arquivo maior que 10 MB.");
     expect(arquivoAceito("application/pdf", 0)).toBe("Arquivo vazio.");
   });

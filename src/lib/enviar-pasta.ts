@@ -1,4 +1,5 @@
 // Enviar uma pasta do computador para os documentos do cliente. Puro: lê nomes e separa o que entra.
+import { ehAudio, ehMp3 } from "./audio-mp3";
 import { TAMANHO_MAXIMO, type TipoDoc } from "./documentos";
 
 const limpar = (s: string) =>
@@ -41,6 +42,7 @@ const tipoDoTexto = (t: string) => REGRAS.find(([r]) => r.test(t))?.[1];
 export function tipoPeloCaminho(caminho: string): TipoDoc {
   const partes = caminho.split("/");
   const nome = partes[partes.length - 1];
+  if (ehAudio({ name: nome, type: "" })) return "PRINTS"; // áudio é mensagem
   const pastas = partes.slice(1, -1).reverse();
   for (const p of [nome, ...pastas]) {
     const t = tipoDoTexto(limpar(p));
@@ -55,16 +57,16 @@ type ArquivoBase = { name: string; type: string; size: number };
 
 const FOTO = /\.(jpe?g|png|webp|heic|heif|bmp|gif)$/i;
 
-/** Só PDF e foto entram (o PJe só aceita PDF; foto vira PDF). Arquivos de sistema nem aparecem. */
+/** Entram PDF, foto (vira PDF) e áudio (vira MP3). Arquivos de sistema nem aparecem. */
 export function separarArquivos<F extends ArquivoBase>(arquivos: F[]): Separados<F> {
   const out: Separados<F> = { entram: [], fora: [] };
   for (const a of arquivos) {
     if (a.name.startsWith(".") || a.name.startsWith("~$") || /^(thumbs\.db|desktop\.ini)$/i.test(a.name)) continue;
     const pdf = a.type === "application/pdf" || /\.pdf$/i.test(a.name);
     const foto = a.type.startsWith("image/") || FOTO.test(a.name);
-    if (!pdf && !foto) out.fora.push({ arquivo: a, motivo: "formato" });
+    if (!pdf && !foto && !ehAudio(a)) out.fora.push({ arquivo: a, motivo: "formato" });
     else if (a.size <= 0) out.fora.push({ arquivo: a, motivo: "vazio" });
-    else if (pdf && a.size > TAMANHO_MAXIMO) out.fora.push({ arquivo: a, motivo: "grande" });
+    else if ((pdf || ehMp3(a)) && a.size > TAMANHO_MAXIMO) out.fora.push({ arquivo: a, motivo: "grande" });
     else out.entram.push(a);
   }
   return out;
@@ -72,5 +74,5 @@ export function separarArquivos<F extends ArquivoBase>(arquivos: F[]): Separados
 
 /** Nome sem extensão, para saber se o documento já está no cliente. */
 export function chaveNome(nome: string): string {
-  return nome.replace(/(\.(pdf|jpe?g|png|webp|heic|heif|bmp|gif))+$/i, "").trim().toLowerCase();
+  return nome.replace(/(\.(pdf|jpe?g|png|webp|heic|heif|bmp|gif|ogg|oga|opus|mp3|m4a|aac|wav))+$/i, "").trim().toLowerCase();
 }

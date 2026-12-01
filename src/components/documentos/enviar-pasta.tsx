@@ -8,10 +8,10 @@ import { CampoEscolha } from "@/components/ui/campo-escolha";
 import { arquivoAceito, rotuloTipo, TIPOS_DA_CAUSA, TIPOS_PESSOAIS, type TipoDoc } from "@/lib/documentos";
 import { enviarDocumento } from "@/lib/enviar-documento";
 import { chaveNome, separarArquivos, tipoPeloCaminho, type Motivo } from "@/lib/enviar-pasta";
-import { paraPdf } from "@/lib/pdf-imagem";
+import { prepararArquivos } from "@/lib/audio-mp3";
 
 const LIMITE = 150;
-const MOTIVOS: Record<Motivo, string> = { formato: "não é PDF nem foto", grande: "maior que 10 MB", vazio: "vazio" };
+const MOTIVOS: Record<Motivo, string> = { formato: "não é PDF, foto nem áudio", grande: "maior que 10 MB", vazio: "vazio" };
 
 type Item = { id: number; arquivo: File; caminho: string; tipo: TipoDoc; marcado: boolean; jaTem: boolean; erro?: string };
 type Lista = { pasta: string; itens: Item[]; fora: { caminho: string; motivo: Motivo }[] };
@@ -47,7 +47,7 @@ export function EnviarPasta({
     const { entram, fora } = separarArquivos(todos);
     if (entram.length > LIMITE)
       return setMsg({ texto: `Essa pasta tem ${entram.length} arquivos. Escolha a pasta de um cliente só (até ${LIMITE}).`, erro: true });
-    if (!entram.length) return setMsg({ texto: "Essa pasta não tem PDF nem foto.", erro: true });
+    if (!entram.length) return setMsg({ texto: "Essa pasta não tem PDF, foto nem áudio.", erro: true });
     const tem = new Set(nomes.map(chaveNome));
     setCausa(causas.length === 1 ? causas[0].id : "");
     setLista({
@@ -74,10 +74,10 @@ export function EnviarPasta({
     for (const [n, i] of marcados.entries()) {
       setEnviando(`Enviando ${n + 1} de ${marcados.length}…`);
       try {
-        const [pdf] = await paraPdf([i.arquivo], false);
-        const problema = arquivoAceito(pdf.type, pdf.size);
+        const [pronto] = await prepararArquivos([i.arquivo], false);
+        const problema = arquivoAceito(pronto.type, pronto.size);
         if (problema) throw new Error(problema);
-        await enviarDocumento(pdf, { clienteId, tipo: i.tipo, recebimentoId: TIPOS_DA_CAUSA.includes(i.tipo) ? causa || null : null });
+        await enviarDocumento(pronto, { clienteId, tipo: i.tipo, recebimentoId: TIPOS_DA_CAUSA.includes(i.tipo) ? causa || null : null });
         ok++;
       } catch (e) {
         falhas.set(i.id, e instanceof Error ? e.message : "não foi enviado.");
@@ -92,7 +92,7 @@ export function EnviarPasta({
     }
     // Fica na tela só o que falhou, para tentar de novo.
     setLista({ ...lista, fora: [], itens: lista.itens.filter((i) => falhas.has(i.id)).map((i) => ({ ...i, erro: falhas.get(i.id) })) });
-    setMsg({ texto: `${ok ? `${texto} ` : ""}${falhas.size} não foi(foram) enviado(s); ficou na lista para tentar de novo.`, erro: true });
+    setMsg({ texto: `${ok ? `${texto} ` : ""}${falhas.size === 1 ? "1 não foi enviado e ficou" : `${falhas.size} não foram enviados e ficaram`} na lista para tentar de novo.`, erro: true });
   }
 
   const marcados = lista?.itens.filter((i) => i.marcado).length ?? 0;
@@ -118,7 +118,7 @@ export function EnviarPasta({
           <div className="flex max-h-[92dvh] w-full max-w-3xl flex-col rounded-t-2xl border border-border bg-card sm:rounded-2xl">
             <div className="space-y-2 border-b border-border/60 p-4">
               <p className="truncate font-semibold">Enviar pasta “{lista.pasta}”</p>
-              <p className="text-xs text-muted-foreground">Confira o tipo de cada arquivo. Cada um vira um documento do cliente; foto vira PDF.</p>
+              <p className="text-xs text-muted-foreground">Confira o tipo de cada arquivo. Cada um vira um documento do cliente; foto vira PDF e áudio vira MP3.</p>
               {causas.length > 0 && (
                 <CampoEscolha value={causa} onChange={(e) => setCausa(e.target.value)} aria-label="Causa" disabled={!!enviando}>
                   <option value="">Sem causa</option>

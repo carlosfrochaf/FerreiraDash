@@ -82,12 +82,12 @@ export function documentosFaltando(
 }
 
 export const TAMANHO_MAXIMO = 10 * 1024 * 1024;
-// O PJe só aceita PDF: as fotos são convertidas no navegador antes de enviar.
-const MIMES = ["application/pdf"];
+// Foto vira PDF e áudio vira MP3 no navegador, antes de enviar.
+const MIMES = ["application/pdf", "audio/mpeg"];
 
 /** Mensagem de erro se o arquivo não puder ser enviado; null se estiver tudo certo. */
 export function arquivoAceito(mime: string, tamanho: number): string | null {
-  if (!MIMES.includes(mime)) return "Envie em PDF (fotos viram PDF sozinhas).";
+  if (!MIMES.includes(mime)) return "Envie PDF, foto ou áudio.";
   if (tamanho <= 0) return "Arquivo vazio.";
   if (tamanho > TAMANHO_MAXIMO) return "Arquivo maior que 10 MB.";
   return null;

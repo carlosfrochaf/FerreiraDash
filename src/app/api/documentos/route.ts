@@ -41,6 +41,7 @@ export async function POST(request: Request) {
     if (!TODOS_OS_TIPOS.includes(tipo)) return NextResponse.json({ error: "Tipo de documento inválido." }, { status: 400 });
     const erro = arquivoAceito(mime, tamanho);
     if (erro) return NextResponse.json({ error: `${nome}: ${erro}` }, { status: 400 });
+    if (peticaoId && mime !== "application/pdf") return NextResponse.json({ error: "A petição precisa ser PDF." }, { status: 400 });
 
     const cliente = await prisma.cliente.findFirst({ where: { id: clienteId, ...filtroClientesDoUsuario(quem) }, select: { id: true } });
     if (!cliente) return NextResponse.json({ error: "Cliente não encontrado." }, { status: 404 });

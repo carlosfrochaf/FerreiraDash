@@ -15,6 +15,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { CampoEscolha } from "@/components/ui/campo-escolha";
 import { formatarDataCurta } from "@/lib/datas";
+import { ehAudio, prepararArquivos } from "@/lib/audio-mp3";
 import { ehImagem, ehPdf, paraPdf, pdfEmFotos } from "@/lib/pdf-imagem";
 import { AjustarFoto } from "@/components/documentos/ajustar-foto";
 import { EnviarPasta } from "@/components/documentos/enviar-pasta";
@@ -122,12 +123,12 @@ export function DocumentosCliente({
     const erros: string[] = [];
     let arquivos: File[];
     try {
-      setEnviando("Convertendo para PDF…");
-      arquivos = await paraPdf(escolhidos, juntarTudo);
+      setEnviando("Convertendo…");
+      arquivos = await prepararArquivos(escolhidos, juntarTudo);
     } catch (e) {
       setEnviando("");
       setErro(
-        e instanceof Error ? e.message : "Não foi possível converter para PDF.",
+        e instanceof Error ? e.message : "Não foi possível converter o arquivo.",
       );
       return;
     }
@@ -141,7 +142,8 @@ export function DocumentosCliente({
       try {
         await enviarDocumento(a, {
           clienteId,
-          tipo,
+          // Áudio nunca é RG, CTPS etc.: se ficou um tipo pessoal, vai como mensagem.
+          tipo: ehAudio(a) && TIPOS_PESSOAIS.includes(tipo) ? "PRINTS" : tipo,
           recebimentoId: causa || null,
         });
       } catch (e) {
@@ -259,7 +261,7 @@ export function DocumentosCliente({
             >
               <Download className="h-4 w-4" />
             </a>
-            {podeMexer(d) && !NAO_AJUSTA.includes(d.tipo) && (
+            {podeMexer(d) && !NAO_AJUSTA.includes(d.tipo) && !d.mime.startsWith("audio/") && (
               <button
                 type="button"
                 onClick={() => void ajustar(d)}
@@ -378,7 +380,7 @@ export function DocumentosCliente({
             ref={input}
             type="file"
             multiple
-            accept="image/*,application/pdf"
+            accept="image/*,application/pdf,audio/*,.ogg,.oga,.opus,.mp3,.m4a,.aac,.wav"
             className="hidden"
             onChange={(e) => escolher(e.target.files)}
           />
@@ -420,7 +422,7 @@ export function DocumentosCliente({
             onClick={() => input.current?.click()}
           >
             {enviando ? <Loader2 className="animate-spin" /> : <Upload />}{" "}
-            {enviando || "Enviar arquivos (foto vira PDF; até 10 MB)"}
+            {enviando || "Enviar arquivos (foto vira PDF, áudio vira MP3; até 10 MB)"}
           </Button>
           <EnviarPasta
             clienteId={clienteId}

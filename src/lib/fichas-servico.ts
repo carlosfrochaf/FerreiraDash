@@ -33,6 +33,8 @@ export const fichaPatchSchema = z.object({
   advogadoChave: z.string().trim().max(200).nullable().optional(),
   recebimentoId: z.string().max(100).nullable().optional(),
   dados: fichaDadosSchema.optional(),
+  /** Só os campos que mudaram (salvamento automático): entram por cima do que já está salvo. */
+  mudancas: z.record(z.string(), z.unknown()).optional(),
   cliente: fichaClienteSchema.optional(),
   acao: z.literal("enviar").optional(),
   /** Só atualiza as provas pedidas, sem mexer no resto da ficha. */

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   CheckCircle2,
@@ -23,6 +23,7 @@ import type { FichaSerializada } from "@/lib/fichas-servico";
 import { mesclarConversa, type Extracao } from "@/lib/conversa-ficha";
 import { buscarCep, buscarCnpj, cepValido, cnpjValido, preencherVazios } from "@/lib/consulta-publica";
 import { PreencherPelaConversa } from "./preencher-conversa";
+import { useSalvarSozinho } from "./usar-salvar-sozinho";
 import type { ClienteSerializado } from "@/lib/clientes-servico";
 import {
   BLOCOS,
@@ -319,51 +320,22 @@ export function FichaForm({
     return r.preenchidos;
   }
 
-  // Salva sozinho: 1,5 s depois de parar de digitar, e ao sair da tela (trocar de aba, ir para o Início).
-  const corpo = useMemo(
-    () =>
-      JSON.stringify({
-        empresa,
-        dados,
-        cliente: Object.fromEntries(Object.entries(cli).map(([k, v]) => [k, v ?? ""])),
-        ...(podeTrocarAdvogado && { advogadoChave: advogado || null }),
-        ...(causas && { recebimentoId: causa || null }),
-      }),
-    [empresa, dados, cli, advogado, causa, podeTrocarAdvogado, causas],
+  const estado = useMemo(
+    () => ({ empresa, advogado, causa, cliente: cli as Record<string, unknown>, dados: dados as Record<string, unknown> }),
+    [empresa, advogado, causa, cli, dados],
   );
-  const salvo = useRef(corpo);
-  const pendente = useRef(corpo);
-  pendente.current = corpo;
-  const [auto, setAuto] = useState<"" | "salvando" | "salvo" | "erro">("");
-  const urlFicha = `/api/fichas/${ficha.id}`;
-
-  useEffect(() => {
-    if (!podeEditar || corpo === salvo.current) return;
-    const t = setTimeout(async () => {
-      setAuto("salvando");
-      const res = await fetch(urlFicha, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: corpo }).catch(() => null);
-      if (res?.ok) salvo.current = corpo;
-      setAuto(res?.ok ? "salvo" : "erro");
-    }, 1500);
-    return () => clearTimeout(t);
-  }, [corpo, podeEditar, urlFicha]);
-
-  useEffect(() => {
-    if (!podeEditar) return;
-    const sair = () => {
-      if (pendente.current === salvo.current) return;
-      salvo.current = pendente.current;
-      void fetch(urlFicha, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: pendente.current, keepalive: true }).catch(() => {});
-    };
-    const escondeu = () => document.visibilityState === "hidden" && sair();
-    window.addEventListener("pagehide", sair);
-    document.addEventListener("visibilitychange", escondeu);
-    return () => {
-      window.removeEventListener("pagehide", sair);
-      document.removeEventListener("visibilitychange", escondeu);
-      sair(); // saiu da ficha por dentro do app
-    };
-  }, [podeEditar, urlFicha]);
+  const { situacao, gravarAgora } = useSalvarSozinho({
+    id: ficha.id,
+    ativo: podeEditar,
+    estado,
+    aoReceber: (e) => {
+      setEmpresa(e.empresa);
+      setAdvogado(e.advogado);
+      setCausa(e.causa);
+      setCli(e.cliente as Record<string, Valor>);
+      setDados(e.dados as FichaDados);
+    },
+  });
 
   /** `word`: salva e baixa a ficha em Word, já com o que está na tela. */
   function salvar(enviar: boolean, word = false) {
@@ -373,35 +345,19 @@ export function FichaForm({
       if (motivo) return setMsg({ ok: false, texto: motivo });
     }
     start(async () => {
-      const corpo = {
-        empresa,
-        dados,
-        cliente: Object.fromEntries(
-          Object.entries(cli).map(([k, v]) => [k, v ?? ""]),
-        ),
-        ...(podeTrocarAdvogado && { advogadoChave: advogado || null }),
-        ...(causas && { recebimentoId: causa || null }),
-        ...(enviar && { acao: "enviar" }),
-      };
-      const res = await fetch(`/api/fichas/${ficha.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(corpo),
-      }).catch(() => null);
-      const j = await res?.json().catch(() => ({}));
-      if (!res?.ok)
-        return setMsg({
-          ok: false,
-          texto: j?.error ?? "Não foi possível salvar.",
-        });
-      salvo.current = pendente.current;
+      if (!(await gravarAgora())) return; // o motivo aparece na barra
+      if (enviar) {
+        const res = await fetch(`/api/fichas/${ficha.id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ acao: "enviar" }),
+        }).catch(() => null);
+        const j = await res?.json().catch(() => ({}));
+        if (!res?.ok) return setMsg({ ok: false, texto: j?.error ?? "Não foi possível enviar." });
+      }
       setMsg({
         ok: true,
-        texto: enviar
-          ? "Ficha enviada ao advogado."
-          : word
-            ? "Ficha salva. Word baixado."
-            : "Ficha salva.",
+        texto: enviar ? "Ficha enviada ao advogado." : word ? "Ficha salva. Word baixado." : "Ficha salva.",
       });
       if (word) window.location.href = linkWord;
       // O aviso some sozinho para não parecer que ainda está baixando.
@@ -422,9 +378,6 @@ export function FichaForm({
         <p className="text-sm text-muted-foreground">
           {ficha.situacao === "ENVIADA" ? "Enviada ao advogado" : "Rascunho"}
           {!podeEditar && " · só leitura"}
-          {auto === "salvando" && " · salvando…"}
-          {auto === "salvo" && " · salvo automaticamente"}
-          {auto === "erro" && <span className="text-rose-300"> · não salvou sozinho, use Salvar</span>}
         </p>
       </section>
 
@@ -631,11 +584,12 @@ export function FichaForm({
 
       <div className="sticky bottom-24 z-30 rounded-2xl border border-border bg-background/95 p-3 backdrop-blur md:bottom-4">
         <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-end gap-2">
-          {msg && (
+          {(msg || situacao.texto) && (
             <p
-              className={`mr-auto text-sm ${msg.ok ? "text-emerald-400" : "text-rose-300"}`}
+              role="status"
+              className={`mr-auto text-sm ${(msg ? !msg.ok : situacao.tipo === "erro") ? "text-rose-300" : situacao.tipo === "salvando" && !msg ? "text-muted-foreground" : "text-emerald-400"}`}
             >
-              {msg.texto}
+              {msg?.texto ?? situacao.texto}
             </p>
           )}
           {podeEditar ? (

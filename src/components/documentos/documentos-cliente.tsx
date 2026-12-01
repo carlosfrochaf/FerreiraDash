@@ -194,7 +194,8 @@ export function DocumentosCliente({
           setErro(e instanceof Error && e.message ? e.message : "Não foi possível salvar o ajuste.");
         }
         setEnviando("");
-        router.refresh();
+        // Até a lista atualizar, a linha antiga (já apagada) fica travada.
+        startTransition(() => router.refresh());
       },
     });
   }
@@ -254,7 +255,7 @@ export function DocumentosCliente({
               <button
                 type="button"
                 onClick={() => void ajustar(d)}
-                disabled={!!enviando}
+                disabled={!!enviando || pending}
                 className="rounded-lg p-1.5 text-muted-foreground hover:bg-accent"
                 title="Ajustar (endireitar, cortar, clarear)"
                 aria-label="Ajustar"
@@ -266,6 +267,7 @@ export function DocumentosCliente({
               <button
                 type="button"
                 onClick={() => setEditando(d)}
+                disabled={!!enviando || pending}
                 className="rounded-lg p-1.5 text-muted-foreground hover:bg-accent"
                 title="Editar nome e categoria"
                 aria-label="Editar"
@@ -277,7 +279,7 @@ export function DocumentosCliente({
               <button
                 type="button"
                 onClick={() => apagar(d)}
-                disabled={pending}
+                disabled={!!enviando || pending}
                 className="rounded-lg p-1.5 text-muted-foreground hover:bg-rose-500/10 hover:text-rose-300"
                 title="Apagar"
                 aria-label="Apagar"

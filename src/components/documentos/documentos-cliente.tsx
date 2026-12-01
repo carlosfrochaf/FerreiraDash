@@ -17,6 +17,7 @@ import { CampoEscolha } from "@/components/ui/campo-escolha";
 import { formatarDataCurta } from "@/lib/datas";
 import { ehImagem, ehPdf, paraPdf, pdfEmFotos } from "@/lib/pdf-imagem";
 import { AjustarFoto } from "@/components/documentos/ajustar-foto";
+import { EnviarPasta } from "@/components/documentos/enviar-pasta";
 import { enviarDocumento } from "@/lib/enviar-documento";
 import {
   arquivoAceito,
@@ -421,6 +422,12 @@ export function DocumentosCliente({
             {enviando ? <Loader2 className="animate-spin" /> : <Upload />}{" "}
             {enviando || "Enviar arquivos (foto vira PDF; até 10 MB)"}
           </Button>
+          <EnviarPasta
+            clienteId={clienteId}
+            causas={causas}
+            nomes={documentos.map((d) => d.nome)}
+            bloqueado={!!enviando}
+          />
           {erro && <p className="text-xs text-rose-300">{erro}</p>}
         </div>
       ) : (

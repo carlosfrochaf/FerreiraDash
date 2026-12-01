@@ -18,6 +18,7 @@ import { formatarDataCurta } from "@/lib/datas";
 import { ehAudio, prepararArquivos } from "@/lib/audio-mp3";
 import { ehImagem, ehPdf, paraPdf, pdfEmFotos } from "@/lib/pdf-imagem";
 import { AjustarFoto } from "@/components/documentos/ajustar-foto";
+import { EditarDocumento } from "@/components/documentos/editar-documento";
 import { EnviarPasta } from "@/components/documentos/enviar-pasta";
 import { enviarDocumento } from "@/lib/enviar-documento";
 import {
@@ -80,6 +81,7 @@ export function DocumentosCliente({
   // Várias fotos de uma vez: pergunta se junta num PDF só antes de enviar.
   const [fotos, setFotos] = useState<File[] | null>(null);
   const [juntar, setJuntar] = useState(true);
+  const [editando, setEditando] = useState<DocumentoDaFicha | null>(null);
   // Fotos abertas na tela de ajuste e o que fazer com elas depois.
   const [ajustando, setAjustando] = useState<{ arquivos: File[]; pronto: (f: File[]) => void } | null>(null);
 
@@ -197,19 +199,6 @@ export function DocumentosCliente({
     });
   }
 
-  function renomear(d: DocumentoDaFicha) {
-    const nome = prompt("Novo nome do documento:", d.nome)?.trim();
-    if (!nome || nome === d.nome) return;
-    startTransition(async () => {
-      await fetch(`/api/documentos/${d.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ nome }),
-      });
-      router.refresh();
-    });
-  }
-
   function apagar(d: DocumentoDaFicha) {
     if (!confirm(`Apagar "${d.nome}"? O arquivo some de vez.`)) return;
     startTransition(async () => {
@@ -276,10 +265,10 @@ export function DocumentosCliente({
             {podeMexer(d) && (
               <button
                 type="button"
-                onClick={() => renomear(d)}
+                onClick={() => setEditando(d)}
                 className="rounded-lg p-1.5 text-muted-foreground hover:bg-accent"
-                title="Renomear"
-                aria-label="Renomear"
+                title="Editar nome e categoria"
+                aria-label="Editar"
               >
                 <Pencil className="h-4 w-4" />
               </button>
@@ -306,6 +295,18 @@ export function DocumentosCliente({
 
   return (
     <section className="space-y-3">
+      {editando && (
+        <EditarDocumento
+          key={editando.id}
+          doc={editando}
+          causas={causas}
+          onFechar={() => setEditando(null)}
+          onSalvo={() => {
+            setEditando(null);
+            router.refresh();
+          }}
+        />
+      )}
       {ajustando && (
         <AjustarFoto
           arquivos={ajustando.arquivos}

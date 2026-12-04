@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   Crop,
@@ -8,6 +8,7 @@ import {
   Eye,
   FileText,
   Loader2,
+  ClipboardPaste,
   Pencil,
   Trash2,
   Upload,
@@ -84,6 +85,44 @@ export function DocumentosCliente({
   const [editando, setEditando] = useState<DocumentoDaFicha | null>(null);
   // Fotos abertas na tela de ajuste e o que fazer com elas depois.
   const [ajustando, setAjustando] = useState<{ arquivos: File[]; pronto: (f: File[]) => void } | null>(null);
+
+  // Imagem copiada (WhatsApp, print) e colada com Ctrl+V: ajusta e espera no painel, para juntar frente e verso.
+  const ocupado = !!(enviando || ajustando || editando);
+  const colar = useRef<(e: ClipboardEvent) => void>(() => {});
+  colar.current = (e) => {
+    const arquivos = [...(e.clipboardData?.files ?? [])];
+    if (!arquivos.length || ocupado) return;
+    e.preventDefault();
+    setErro("");
+    const agora = new Date();
+    const hora = `${String(agora.getHours()).padStart(2, "0")}h${String(agora.getMinutes()).padStart(2, "0")}m${String(agora.getSeconds()).padStart(2, "0")}`;
+    const comNome = arquivos.map((a, i) =>
+      ehImagem(a.type) && /^image\.\w+$/i.test(a.name)
+        ? new File([a], `colado-${hora}${arquivos.length > 1 ? `-${i + 1}` : ""}.${a.type.split("/")[1] || "png"}`, { type: a.type })
+        : a,
+    );
+    const imagens = comNome.filter((a) => ehImagem(a.type));
+    const outros = comNome.filter((a) => !ehImagem(a.type));
+    if (outros.length) void enviar(outros, false);
+    if (!imagens.length) return;
+    setAjustando({
+      arquivos: imagens,
+      pronto: (ajustadas) => {
+        setAjustando(null);
+        setFotos((f) => {
+          if (!f?.length) setJuntar(true);
+          return [...(f ?? []), ...ajustadas];
+        });
+      },
+    });
+  };
+  const aceitaColar = podeEditar && storagePronto;
+  useEffect(() => {
+    if (!aceitaColar) return;
+    const ouvir = (e: ClipboardEvent) => colar.current(e);
+    document.addEventListener("paste", ouvir);
+    return () => document.removeEventListener("paste", ouvir);
+  }, [aceitaColar]);
 
   const faltando = documentosFaltando(documentos, causas, cpf ?? null);
   const pessoais = documentos.filter((d) => !d.recebimentoId);
@@ -389,20 +428,26 @@ export function DocumentosCliente({
           />
           {fotos && (
             <div className="space-y-2 rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm">
-              <p>{fotos.length} arquivos escolhidos.</p>
-              <label className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={juntar}
-                  onChange={(e) => setJuntar(e.target.checked)}
-                />
-                Juntar em um PDF só (ex.: frente e verso do RG)
-              </label>
+              <p>
+                {fotos.length === 1 ? "1 imagem pronta." : `${fotos.length} arquivos escolhidos.`} Vai como{" "}
+                <strong>{rotuloTipo(tipo)}</strong>
+                {causa ? ` (${causas.find((c) => c.id === causa)?.titulo ?? "causa"})` : ""}. Pode colar mais (Ctrl+V).
+              </p>
+              {fotos.length > 1 && (
+                <label className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={juntar}
+                    onChange={(e) => setJuntar(e.target.checked)}
+                  />
+                  Juntar em um PDF só (ex.: frente e verso do RG)
+                </label>
+              )}
               <div className="flex gap-2">
                 <Button
                   type="button"
                   size="sm"
-                  onClick={() => enviar(fotos, juntar)}
+                  onClick={() => enviar(fotos, fotos.length > 1 && juntar)}
                 >
                   <Upload /> Enviar
                 </Button>
@@ -427,6 +472,10 @@ export function DocumentosCliente({
             {enviando ? <Loader2 className="animate-spin" /> : <Upload />}{" "}
             {enviando || "Enviar arquivos (foto vira PDF, áudio vira MP3; até 10 MB)"}
           </Button>
+          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <ClipboardPaste className="h-3.5 w-3.5 shrink-0" />
+            Ou copie a imagem no WhatsApp (botão direito → Copiar imagem) e aperte Ctrl+V aqui.
+          </p>
           <EnviarPasta
             clienteId={clienteId}
             causas={causas}

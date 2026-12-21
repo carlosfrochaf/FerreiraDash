@@ -25,6 +25,8 @@ import { enviarDocumento } from "@/lib/enviar-documento";
 import {
   arquivoAceito,
   documentosFaltando,
+  nomePeloTipo,
+  nomeSemExtensao,
   rotuloTipo,
   TIPOS_DA_CAUSA,
   TIPOS_PESSOAIS,
@@ -173,6 +175,7 @@ export function DocumentosCliente({
       );
       return;
     }
+    const nomes = documentos.map((d) => d.nome);
     for (const [i, a] of arquivos.entries()) {
       const problema = arquivoAceito(a.type, a.size);
       if (problema) {
@@ -181,12 +184,15 @@ export function DocumentosCliente({
       }
       setEnviando(`Enviando ${i + 1} de ${arquivos.length}…`);
       try {
-        await enviarDocumento(a, {
+        // Áudio nunca é RG, CTPS etc.: se ficou um tipo pessoal, vai como mensagem.
+        const t = ehAudio(a) && TIPOS_PESSOAIS.includes(tipo) ? "PRINTS" : tipo;
+        const nome = nomePeloTipo(t, a.name, nomes);
+        await enviarDocumento(new File([a], nome, { type: a.type }), {
           clienteId,
-          // Áudio nunca é RG, CTPS etc.: se ficou um tipo pessoal, vai como mensagem.
-          tipo: ehAudio(a) && TIPOS_PESSOAIS.includes(tipo) ? "PRINTS" : tipo,
+          tipo: t,
           recebimentoId: causa || null,
         });
+        nomes.push(nome);
       } catch (e) {
         erros.push(
           e instanceof Error ? e.message : `${a.name}: não foi enviado.`,
@@ -265,7 +271,7 @@ export function DocumentosCliente({
           <li key={d.id} className="flex items-center gap-2 px-3 py-2">
             <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium">{d.nome}</p>
+              <p className="truncate text-sm font-medium">{nomeSemExtensao(d.nome)}</p>
               <p className="text-[11px] text-muted-foreground">
                 {rotuloTipo(d.tipo)} ·{" "}
                 {formatarDataCurta(d.enviadoEm.slice(0, 10))} ·{" "}
@@ -340,6 +346,7 @@ export function DocumentosCliente({
         <EditarDocumento
           key={editando.id}
           doc={editando}
+          nomes={documentos.filter((d) => d.id !== editando.id).map((d) => d.nome)}
           causas={causas}
           onFechar={() => setEditando(null)}
           onSalvo={() => {

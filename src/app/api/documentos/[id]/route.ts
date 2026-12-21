@@ -19,7 +19,10 @@ export async function GET(request: Request, { params }: Ctx) {
   if (!doc) return NextResponse.json({ error: "Documento não encontrado." }, { status: 404 });
   try {
     const baixar = new URL(request.url).searchParams.has("baixar");
-    return NextResponse.redirect(await linkAssinado(doc.caminho, baixar ? doc.nome : undefined));
+    // Renomeado sem ".pdf": o arquivo baixado precisa da extensão para abrir.
+    const ext = /\.[a-z0-9]{2,5}$/i.exec(doc.caminho)?.[0] ?? "";
+    const nome = doc.nome.toLowerCase().endsWith(ext.toLowerCase()) ? doc.nome : doc.nome + ext;
+    return NextResponse.redirect(await linkAssinado(doc.caminho, baixar ? nome : undefined));
   } catch (error) {
     console.error("[GET /api/documentos/[id]]", error);
     return NextResponse.json({ error: "Não foi possível abrir o documento." }, { status: 502 });

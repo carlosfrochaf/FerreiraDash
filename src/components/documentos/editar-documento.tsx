@@ -5,18 +5,21 @@ import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CampoEscolha } from "@/components/ui/campo-escolha";
 import { Input } from "@/components/ui/input";
-import { rotuloTipo, TIPOS_DA_CAUSA, TIPOS_PESSOAIS, type TipoDoc } from "@/lib/documentos";
+import { nomeEhDoTipo, nomePeloTipo, rotuloTipo, TIPOS_DA_CAUSA, TIPOS_PESSOAIS, type TipoDoc } from "@/lib/documentos";
 
 type Doc = { id: string; nome: string; tipo: TipoDoc; recebimentoId: string | null };
 
 /** Corrige nome, categoria e causa de um documento já enviado. */
 export function EditarDocumento({
   doc,
+  nomes,
   causas,
   onFechar,
   onSalvo,
 }: {
   doc: Doc;
+  /** Nomes dos outros documentos do cliente (para numerar repetidos). */
+  nomes: string[];
   causas: { id: string; titulo: string }[];
   onFechar: () => void;
   onSalvo: () => void;
@@ -67,7 +70,12 @@ export function EditarDocumento({
         </label>
         <label className="block space-y-1 text-xs text-muted-foreground">
           Categoria
-          <CampoEscolha value={tipo} disabled={salvando} onChange={(e) => setTipo(e.target.value as TipoDoc)}>
+          <CampoEscolha value={tipo} disabled={salvando} onChange={(e) => {
+              const t = e.target.value as TipoDoc;
+              // Nome dado pelo app acompanha a categoria; nome escrito à mão fica.
+              if (t !== "OUTRO" && nomeEhDoTipo(tipo, nome.trim())) setNome(nomePeloTipo(t, nome.trim(), nomes));
+              setTipo(t);
+            }}>
             <optgroup label="Pessoais">
               {TIPOS_PESSOAIS.map((t) => (
                 <option key={t} value={t}>

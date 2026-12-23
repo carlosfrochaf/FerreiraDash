@@ -50,3 +50,5 @@ next-env.d.ts
 # Planilhas com dados do escritório
 *.xlsx
 .env*
+
+.claude/settings.local.json

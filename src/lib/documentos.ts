@@ -22,6 +22,33 @@ export type TipoDoc =
   | "ATESTADO"
   | "CAT"
   | "PRINTS"
+  | "CNIS"
+  | "CARTA_INSS"
+  | "PROCESSO_ADMINISTRATIVO"
+  | "PPP"
+  | "ATIVIDADE_RURAL"
+  | "CADUNICO"
+  | "CERTIDAO"
+  | "UNIAO_ESTAVEL"
+  | "CARNES_GUIAS"
+  | "MATRICULA"
+  | "CONTRATO"
+  | "IPTU"
+  | "PLANILHA_DEBITO"
+  | "NOTIFICACAO"
+  | "RECIBOS"
+  | "PLANTA_MEMORIAL"
+  | "FOTOS"
+  | "ATA_CONDOMINIO"
+  | "RENDA"
+  | "GASTOS_FILHOS"
+  | "DOCUMENTOS_BENS"
+  | "PACTO_ANTENUPCIAL"
+  | "NOTA_FISCAL"
+  | "PROTOCOLOS"
+  | "CONSULTA_SPC"
+  | "BOLETIM_OCORRENCIA"
+  | "ORCAMENTOS"
   | "OUTRO";
 
 const ROTULOS: Record<TipoDoc, string> = {
@@ -46,12 +73,43 @@ const ROTULOS: Record<TipoDoc, string> = {
   ATESTADO: "Atestado / laudo",
   CAT: "CAT",
   PRINTS: "Prints / mensagens",
+  CNIS: "CNIS",
+  CARTA_INSS: "Carta do INSS",
+  PROCESSO_ADMINISTRATIVO: "Processo administrativo",
+  PPP: "PPP",
+  ATIVIDADE_RURAL: "Prova de atividade rural",
+  CADUNICO: "CadÚnico",
+  CERTIDAO: "Certidão",
+  UNIAO_ESTAVEL: "Prova de união estável",
+  CARNES_GUIAS: "Carnês e guias",
+  MATRICULA: "Matrícula do imóvel",
+  CONTRATO: "Contrato",
+  IPTU: "IPTU",
+  PLANILHA_DEBITO: "Planilha do débito",
+  NOTIFICACAO: "Notificação",
+  RECIBOS: "Recibos",
+  PLANTA_MEMORIAL: "Planta e memorial",
+  FOTOS: "Fotos",
+  ATA_CONDOMINIO: "Ata de condomínio",
+  RENDA: "Comprovante de renda",
+  GASTOS_FILHOS: "Gastos dos filhos",
+  DOCUMENTOS_BENS: "Documentos dos bens",
+  PACTO_ANTENUPCIAL: "Pacto antenupcial",
+  NOTA_FISCAL: "Nota fiscal",
+  PROTOCOLOS: "Protocolos",
+  CONSULTA_SPC: "Consulta SPC/Serasa",
+  BOLETIM_OCORRENCIA: "Boletim de ocorrência",
+  ORCAMENTOS: "Orçamentos",
   OUTRO: "Outro",
 };
 
 export const TIPOS_PESSOAIS: TipoDoc[] = ["RG_CNH", "CPF", "COMPROVANTE_ENDERECO", "CTPS"];
 export const TIPOS_DA_CAUSA: TipoDoc[] = ["PROCURACAO", "CONTRATO_HONORARIOS", "DECLARACAO_HIPOSSUFICIENCIA", "PETICAO", "DECISAO", "ACORDO_ATA", "ALVARA", "COMPROVANTE", "TRCT", "HOLERITE", "EXTRATO_FGTS", "CARTAO_PONTO", "CONTRATO_TRABALHO", "AVISO_PREVIO", "ATESTADO", "CAT", "PRINTS"];
-export const TODOS_OS_TIPOS: TipoDoc[] = [...TIPOS_PESSOAIS, ...TIPOS_DA_CAUSA, "OUTRO"];
+/** Tipos das outras áreas do direito (ver `areas.ts`). */
+export const TIPOS_DAS_AREAS: TipoDoc[] = ["CNIS", "CARTA_INSS", "PROCESSO_ADMINISTRATIVO", "PPP", "ATIVIDADE_RURAL", "CADUNICO", "CERTIDAO", "UNIAO_ESTAVEL", "CARNES_GUIAS", "MATRICULA", "CONTRATO", "IPTU", "PLANILHA_DEBITO", "NOTIFICACAO", "RECIBOS", "PLANTA_MEMORIAL", "FOTOS", "ATA_CONDOMINIO", "RENDA", "GASTOS_FILHOS", "DOCUMENTOS_BENS", "PACTO_ANTENUPCIAL", "NOTA_FISCAL", "PROTOCOLOS", "CONSULTA_SPC", "BOLETIM_OCORRENCIA", "ORCAMENTOS"];
+export const TODOS_OS_TIPOS: TipoDoc[] = [...TIPOS_PESSOAIS, ...TIPOS_DA_CAUSA, ...TIPOS_DAS_AREAS, "OUTRO"];
+/** Tipos que só fazem sentido no trabalhista. */
+export const TIPOS_SO_TRABALHISTA: TipoDoc[] = ["TRCT", "HOLERITE", "EXTRATO_FGTS", "CARTAO_PONTO", "CONTRATO_TRABALHO", "AVISO_PREVIO", "CAT"];
 
 // CPF não é foto: é o número digitado no cadastro (conferido à parte).
 const PESSOAIS_OBRIGATORIOS: TipoDoc[] = ["RG_CNH", "COMPROVANTE_ENDERECO"];

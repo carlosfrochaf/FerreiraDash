@@ -1,4 +1,5 @@
 import {
+  Building2,
   CalendarClock,
   FileSignature,
   HandCoins,
@@ -46,6 +47,7 @@ export const SECOES: SecaoMenu[] = [
   {
     titulo: "Ajustes",
     itens: [
+      { href: "/meu-escritorio", label: "Meu escritório", icon: Building2 },
       { href: "/categorias", label: "Categorias e ajustes", icon: Settings2 },
       { href: "/usuarios", label: "Usuários", icon: UserCog },
       { href: "/mensagens", label: "Mensagens", icon: MessageSquareText },

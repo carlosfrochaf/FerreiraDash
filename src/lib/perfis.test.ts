@@ -94,4 +94,13 @@ describe("intimações", () => {
     expect(podeUsarApi("DONO", "POST", "/api/integracoes/oabs")).toBe(true);
     expect(podeUsarApi("SECRETARIA", "POST", "/api/integracoes/oabs")).toBe(false);
   });
+
+  it("só o dono abre e muda Meu escritório", () => {
+    for (const p of ["SECRETARIA", "FINANCEIRO", "ADVOGADO"] as const) {
+      expect(podeVerTela(p, "/meu-escritorio")).toBe(false);
+      expect(podeUsarApi(p, "PUT", "/api/configuracao")).toBe(false);
+    }
+    expect(podeVerTela("DONO", "/meu-escritorio")).toBe(true);
+    expect(secoesDoPerfil("SECRETARIA").flatMap((s) => s.itens).some((i) => i.href === "/meu-escritorio")).toBe(false);
+  });
 });

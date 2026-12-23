@@ -407,6 +407,33 @@ enum TipoDocumento {
   ATESTADO
   CAT
   PRINTS
+  CNIS
+  CARTA_INSS
+  PROCESSO_ADMINISTRATIVO
+  PPP
+  ATIVIDADE_RURAL
+  CADUNICO
+  CERTIDAO
+  UNIAO_ESTAVEL
+  CARNES_GUIAS
+  MATRICULA
+  CONTRATO
+  IPTU
+  PLANILHA_DEBITO
+  NOTIFICACAO
+  RECIBOS
+  PLANTA_MEMORIAL
+  FOTOS
+  ATA_CONDOMINIO
+  RENDA
+  GASTOS_FILHOS
+  DOCUMENTOS_BENS
+  PACTO_ANTENUPCIAL
+  NOTA_FISCAL
+  PROTOCOLOS
+  CONSULTA_SPC
+  BOLETIM_OCORRENCIA
+  ORCAMENTOS
   OUTRO
 }
 
@@ -450,6 +477,8 @@ model Ficha {
   /// Liga ao advogado pelo nome (mesma chave de `advogados`).
   advogadoChave String?       @map("advogado_chave")
   empresa       String?
+  /// Área do direito (ver `src/lib/areas.ts`). Fichas antigas são trabalhistas.
+  area          String        @default("TRABALHISTA")
   situacao      SituacaoFicha @default(RASCUNHO)
   /// Blocos da ficha (empresa, contrato, jornada...), conferidos por `fichaDadosSchema`.
   dados         Json          @default("{}")
@@ -548,4 +577,13 @@ model Intimacao {
   @@index([clienteId])
   @@index([numeroProcesso])
   @@map("intimacoes")
+}
+
+/// Configuração do escritório (uma linha só, id = 1): cada escritório tem a sua instalação.
+model ConfiguracaoEscritorio {
+  id    Int      @id @default(1)
+  /// Áreas do direito atendidas (ver `src/lib/areas.ts`).
+  areas String[] @default(["TRABALHISTA"])
+
+  @@map("configuracao_escritorio")
 }

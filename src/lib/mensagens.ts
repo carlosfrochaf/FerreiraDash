@@ -54,11 +54,12 @@ export const MODELOS_PADRAO: { nome: string; momento: Momento; texto: string }[]
   },
 ];
 
-export function faltamParaContrato(c: { temRg: boolean; temComprovante: boolean; empresa: string | null | undefined }): string[] {
+/** O que falta para o contrato. O nome da empresa só se pede no trabalhista (sem área = trabalhista). */
+export function faltamParaContrato(c: { temRg: boolean; temComprovante: boolean; empresa: string | null | undefined; area?: string | null }): string[] {
   const l: string[] = [];
   if (!c.temRg) l.push("Foto do RG ou CNH (frente e verso)");
   if (!c.temComprovante) l.push("Comprovante de endereço");
-  if (!c.empresa?.trim()) l.push("Nome da empresa onde trabalhou");
+  if (!c.empresa?.trim() && (!c.area || c.area === "TRABALHISTA")) l.push("Nome da empresa onde trabalhou");
   return l;
 }
 

@@ -6,6 +6,10 @@ describe("faltamParaContrato", () => {
     expect(faltamParaContrato({ temRg: false, temComprovante: true, empresa: "" })).toEqual(["Foto do RG ou CNH (frente e verso)", "Nome da empresa onde trabalhou"]);
     expect(faltamParaContrato({ temRg: true, temComprovante: true, empresa: "X" })).toEqual([]);
   });
+  it("fora do trabalhista não pede o nome da empresa", () => {
+    expect(faltamParaContrato({ temRg: true, temComprovante: true, empresa: "", area: "PREVIDENCIARIO" })).toEqual([]);
+    expect(faltamParaContrato({ temRg: true, temComprovante: true, empresa: "", area: "TRABALHISTA" })).toEqual(["Nome da empresa onde trabalhou"]);
+  });
 });
 
 describe("preencher", () => {
@@ -88,5 +92,13 @@ describe("quemAvisarHoje", async () => {
       { id: "a", nome: "Ana", motivo: "Documentos para o contrato" },
       { id: "b", nome: "Bia", motivo: "Pedir as provas" },
     ]);
+  });
+  it("cliente só com ficha de outra área e documentos em dia não entra por falta de empresa", () => {
+    const docs = [{ tipo: "RG_CNH", createdAt: dia("2026-11-10") }, { tipo: "COMPROVANTE_ENDERECO", createdAt: dia("2026-11-10") }];
+    const l = quemAvisarHoje(
+      [{ id: "p", nome: "Paula", telefone: "11988887777", createdAt: dia("2026-11-10"), documentos: docs, fichas: [{ empresa: null, area: "PREVIDENCIARIO", dados: {} }] }],
+      "2026-11-13",
+    );
+    expect(l).toEqual([]);
   });
 });

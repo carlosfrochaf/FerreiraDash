@@ -123,7 +123,7 @@ export async function Hoje({ eu }: { eu: UsuarioLogado }) {
             createdAt: true,
             recebimentos: { select: { id: true } },
             documentos: { select: { tipo: true, recebimentoId: true, createdAt: true } },
-            fichas: { select: { empresa: true, dados: true } },
+            fichas: { select: { empresa: true, area: true, dados: true } },
           },
         }),
     prisma.intimacao.findMany({

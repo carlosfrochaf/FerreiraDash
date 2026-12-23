@@ -7,7 +7,7 @@ import { dataDoDb, hojeSaoPaulo } from "./datas";
 type ClienteComTudo = {
   documentos: { tipo: string }[];
   audiencias: { data: Date; hora: string | null }[];
-  fichas: { id: string; empresa: string | null; dados: unknown; createdAt: Date }[];
+  fichas: { id: string; empresa: string | null; area?: string | null; dados: unknown; createdAt: Date }[];
 };
 
 export function contextoWhatsapp(c: ClienteComTudo, hoje = hojeSaoPaulo()): ContextoWhatsapp {
@@ -21,7 +21,7 @@ export function contextoWhatsapp(c: ClienteComTudo, hoje = hojeSaoPaulo()): Cont
   return {
     temContrato: tipos.has("CONTRATO_HONORARIOS"),
     audiencia: proxima ? textoAudiencia(proxima) : null,
-    faltam: faltamParaContrato({ temRg: tipos.has("RG_CNH"), temComprovante: tipos.has("COMPROVANTE_ENDERECO"), empresa: ficha?.empresa }),
+    faltam: faltamParaContrato({ temRg: tipos.has("RG_CNH"), temComprovante: tipos.has("COMPROVANTE_ENDERECO"), empresa: ficha?.empresa, area: ficha?.area }),
     fichaId: ficha?.id ?? null,
     provasPedidas: dados?.success ? (dados.data.provasPedidas ?? []) : [],
   };
@@ -33,7 +33,7 @@ type ClienteDoDia = {
   telefone: string | null;
   createdAt: Date;
   documentos: { tipo: string; createdAt: Date }[];
-  fichas: { empresa: string | null; dados: unknown }[];
+  fichas: { empresa: string | null; area?: string | null; dados: unknown }[];
 };
 
 function diasEntre(de: string, ate: string): number {
@@ -51,7 +51,8 @@ export function quemAvisarHoje(clientes: ClienteDoDia[], hoje = hojeSaoPaulo()):
     const contrato = c.documentos.find((d) => d.tipo === "CONTRATO_HONORARIOS");
     if (!contrato) {
       const tipos = new Set(c.documentos.map((d) => d.tipo));
-      const faltam = faltamParaContrato({ temRg: tipos.has("RG_CNH"), temComprovante: tipos.has("COMPROVANTE_ENDERECO"), empresa: c.fichas.find((f) => f.empresa)?.empresa });
+      const ficha = c.fichas.find((f) => f.empresa) ?? c.fichas[0];
+      const faltam = faltamParaContrato({ temRg: tipos.has("RG_CNH"), temComprovante: tipos.has("COMPROVANTE_ENDERECO"), empresa: ficha?.empresa, area: ficha?.area });
       if (faltam.length && diasEntre(dataDoDb(c.createdAt), hoje) <= 30) out.push({ id: c.id, nome: c.nome, motivo: "Documentos para o contrato" });
       continue;
     }

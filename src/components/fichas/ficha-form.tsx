@@ -1,5 +1,6 @@
 "use client";
 
+import { FICHAS, rotuloArea } from "@/lib/areas";
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -245,6 +246,11 @@ export function FichaForm({
     ),
   );
   const off = !podeEditar || pending;
+  // Outras áreas do direito usam o modelo da área (ver `areas.ts`); o trabalhista, a ficha completa.
+  const modelo = ficha.area !== "TRABALHISTA" ? FICHAS[ficha.area] : null;
+  const setArea = (k: string, v: Valor) =>
+    setDados((d) => ({ ...d, areaDados: { ...(d.areaDados ?? {}), [k]: (Array.isArray(v) ? v.join(", ") : (v ?? null)) as string | boolean | null } }));
+  const valoresArea = (dados.areaDados ?? {}) as Record<string, Valor>;
 
   const setBloco = (b: Bloco) => (k: string, v: Valor) =>
     setDados((d) => ({ ...d, [b]: { ...((d[b] as object) ?? {}), [k]: v } }));
@@ -341,7 +347,7 @@ export function FichaForm({
   function salvar(enviar: boolean, word = false) {
     setMsg(null);
     if (enviar) {
-      const motivo = podeEnviarFicha({ empresa, advogadoChave: advogado });
+      const motivo = podeEnviarFicha({ empresa, advogadoChave: advogado, area: ficha.area });
       if (motivo) return setMsg({ ok: false, texto: motivo });
     }
     start(async () => {
@@ -374,6 +380,7 @@ export function FichaForm({
       <section>
         <h1 className="text-2xl font-bold tracking-tight">
           Ficha de atendimento
+          {modelo && <span className="text-muted-foreground"> · {rotuloArea(ficha.area)}</span>}
         </h1>
         <p className="text-sm text-muted-foreground">
           {ficha.situacao === "ENVIADA" ? "Enviada ao advogado" : "Rascunho"}
@@ -381,7 +388,7 @@ export function FichaForm({
         </p>
       </section>
 
-      {podeEditar && conversaAtiva && <PreencherPelaConversa fichaId={ficha.id} audioAtivo={audioAtivo} aoReceber={receberConversa} />}
+      {podeEditar && conversaAtiva && !modelo && <PreencherPelaConversa fichaId={ficha.id} audioAtivo={audioAtivo} aoReceber={receberConversa} />}
 
       <Secao n={0} titulo="Dados do atendimento" aberta>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -445,7 +452,7 @@ export function FichaForm({
         </div>
       </Secao>
 
-      <Secao n={1} titulo="Dados do(a) cliente (reclamante)">
+      <Secao n={1} titulo={modelo ? `Dados do(a) cliente ${modelo.parteCliente}` : "Dados do(a) cliente (reclamante)"}>
         <p className="text-xs text-muted-foreground">
           Estes dados são os do cadastro do cliente: mudar aqui muda lá.
         </p>
@@ -457,6 +464,42 @@ export function FichaForm({
         />
       </Secao>
 
+      {modelo ? (
+        <>
+          <Secao n={2} titulo="Caso" aberta>
+            <label className="block space-y-1">
+              <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                {modelo.campoCaso.rotulo} *
+              </span>
+              <Entrada
+                campo={{ k: "caso", rotulo: modelo.campoCaso.rotulo, tipo: { opcoes: modelo.campoCaso.opcoes } }}
+                valor={empresa}
+                onChange={(v) => setEmpresa(typeof v === "string" ? v : "")}
+                disabled={off}
+              />
+            </label>
+            {modelo.blocos[0]?.titulo === "Caso" && (
+              <Grade campos={modelo.blocos[0].campos} valores={valoresArea} set={setArea} disabled={off} />
+            )}
+          </Secao>
+          {modelo.blocos
+            .filter((b) => b.titulo !== "Caso")
+            .map((b, i) => (
+              <Secao key={b.titulo} n={3 + i} titulo={b.titulo}>
+                <Grade campos={b.campos} valores={valoresArea} set={setArea} disabled={off} />
+              </Secao>
+            ))}
+          <Secao n={3 + modelo.blocos.filter((b) => b.titulo !== "Caso").length} titulo="Relato do cliente">
+            <textarea
+              className={`${caixa} h-48 py-2`}
+              value={dados.relato ?? ""}
+              onChange={(e) => setDados((d) => ({ ...d, relato: e.target.value }))}
+              disabled={off}
+            />
+          </Secao>
+        </>
+      ) : (
+        <>
       <Secao n={2} titulo={BLOCOS[0].titulo}>
         <label className="block space-y-1">
           <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
@@ -581,6 +624,8 @@ export function FichaForm({
           disabled={off}
         />
       </Secao>
+        </>
+      )}
 
       <div className="sticky bottom-24 z-30 rounded-2xl border border-border bg-background/95 p-3 backdrop-blur md:bottom-4">
         <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-end gap-2">

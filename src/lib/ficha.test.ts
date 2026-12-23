@@ -59,3 +59,15 @@ describe("podeEditarFicha", () => {
     expect(podeEditarFicha({ perfil: "DONO", advogadoChave: null }, ficha)).toBe(true);
   });
 });
+
+describe("outras áreas", () => {
+  it("pede o benefício no previdenciário e o tipo de caso nas demais", () => {
+    expect(podeEnviarFicha({ advogadoChave: "joao", area: "PREVIDENCIARIO" })).toBe("Escolha o benefício.");
+    expect(podeEnviarFicha({ advogadoChave: "joao", area: "CIVEL" })).toBe("Escolha o tipo de caso.");
+    expect(podeEnviarFicha({ advogadoChave: "joao", area: "TRABALHISTA" })).toBe("Informe a empresa.");
+  });
+  it("guarda os dados da área", () => {
+    const r = fichaDadosSchema.parse({ areaDados: { tipoImovel: "Casa", acordo: true, nada: null } });
+    expect(r.areaDados).toEqual({ tipoImovel: "Casa", acordo: true, nada: null });
+  });
+});

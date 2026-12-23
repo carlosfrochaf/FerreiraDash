@@ -142,6 +142,8 @@ export const fichaDadosSchema = z.object({
   relato: z.string().max(50000).optional(),
   documentos: z.array(z.string().max(100)).max(50).optional(),
   teses: z.array(z.string().max(100)).max(50).optional(),
+  /** Campos das outras áreas do direito (ver `areas.ts`), pela chave do campo. */
+  areaDados: z.record(z.string().max(60), z.union([z.string().max(20000), z.boolean(), z.null()])).optional(),
   /** Provas pedidas ao cliente pelo WhatsApp. */
   provasPedidas: z.array(z.string().max(100)).max(50).optional(),
   outras: z
@@ -165,8 +167,12 @@ export function documentosMarcados(
 }
 
 /** Motivo para não enviar ao advogado, ou null se pode. */
-export function podeEnviarFicha(f: { empresa?: string | null; advogadoChave?: string | null }): string | null {
-  if (!f.empresa?.trim()) return "Informe a empresa.";
+export function podeEnviarFicha(f: { empresa?: string | null; advogadoChave?: string | null; area?: string | null }): string | null {
+  // Nas outras áreas, `empresa` guarda o benefício (previdenciário) ou o tipo de caso.
+  if (!f.empresa?.trim()) {
+    if (!f.area || f.area === "TRABALHISTA") return "Informe a empresa.";
+    return f.area === "PREVIDENCIARIO" ? "Escolha o benefício." : "Escolha o tipo de caso.";
+  }
   // "A definir" vem das audiências lançadas pelas intimações: não é um advogado de verdade.
   if (!f.advogadoChave?.trim() || f.advogadoChave.trim().toLowerCase() === "a definir") return "Escolha o advogado responsável.";
   return null;

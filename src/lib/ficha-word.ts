@@ -2,6 +2,7 @@
 import { AlignmentType, BorderStyle, Document, Packer, Paragraph, ShadingType, Table, TableCell, TableRow, TextRun, WidthType } from "docx";
 import { documentosMarcados, OPCOES_FICHA, type FichaDados } from "./ficha";
 import { BLOCOS, CAMPOS_CLIENTE, type Campo } from "./ficha-campos";
+import { FICHAS, type Area } from "./areas";
 
 export type Secao = { titulo: string; linhas: [string, string][] };
 
@@ -30,8 +31,10 @@ export function secoesDaFicha(f: {
   advogadoNome: string | null;
   cliente: Record<string, unknown>;
   tiposEnviados?: string[];
+  area?: Area;
 }): Secao[] {
   const d = f.dados;
+  if (f.area && f.area !== "TRABALHISTA") return secoesDeOutraArea({ ...f, area: f.area });
   const lista = (itens: string[] | undefined): [string, string][] => (itens ?? []).map((i): [string, string] => ["", i]);
   const [empresa, contrato, jornada, ambiente, verbas, outras] = BLOCOS;
   const dias = OPCOES_FICHA.dias.filter((x) => d.jornada?.dias?.includes(x.valor)).map((x) => capitalizar(x.rotulo));
@@ -60,6 +63,37 @@ export function secoesDaFicha(f: {
     },
     { titulo: "Direitos pleiteados (tese)", linhas: lista(d.teses) },
     { titulo: outras.titulo, linhas: linhas(outras.campos, d.outras) },
+  ];
+  return secoes.filter((s) => s.linhas.length > 0);
+}
+
+/** Ficha das outras áreas: atendimento, cliente, caso, blocos da área e relato. */
+function secoesDeOutraArea(f: {
+  dados: FichaDados;
+  empresa: string | null;
+  advogadoNome: string | null;
+  cliente: Record<string, unknown>;
+  area: Exclude<Area, "TRABALHISTA">;
+}): Secao[] {
+  const d = f.dados;
+  const modelo = FICHAS[f.area];
+  const valores = (d.areaDados ?? {}) as Record<string, unknown>;
+  const [primeiro, ...resto] = modelo.blocos;
+  const caso: [string, string][] = f.empresa?.trim() ? [[modelo.campoCaso.rotulo, f.empresa.trim()]] : [];
+  // O bloco "Caso" da área (parte contrária...) junta-se ao campo do caso.
+  const juntaCaso = primeiro?.titulo === "Caso";
+  const secoes: Secao[] = [
+    {
+      titulo: "Dados do atendimento",
+      linhas: [
+        ["Data do atendimento", d.dataAtendimento ? dataBr(d.dataAtendimento) : ""],
+        ["Advogado(a) responsável", f.advogadoNome ?? ""],
+      ].filter(([, v]) => v) as [string, string][],
+    },
+    { titulo: `Dados do(a) cliente ${modelo.parteCliente}`, linhas: linhas(CAMPOS_CLIENTE, f.cliente) },
+    { titulo: "Caso", linhas: [...caso, ...(juntaCaso ? linhas(primeiro.campos, valores) : [])] },
+    ...(juntaCaso ? resto : modelo.blocos).map((b) => ({ titulo: b.titulo, linhas: linhas(b.campos, valores) })),
+    { titulo: "Relato do cliente", linhas: d.relato?.trim() ? [["", d.relato.trim()] as [string, string]] : [] },
   ];
   return secoes.filter((s) => s.linhas.length > 0);
 }

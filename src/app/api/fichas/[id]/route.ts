@@ -50,7 +50,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
     const enviar = b.acao === "enviar";
     if (enviar) {
-      const motivo = podeEnviarFicha({ empresa, advogadoChave });
+      const motivo = podeEnviarFicha({ empresa, advogadoChave, area: atual.area });
       if (motivo) return NextResponse.json({ error: motivo }, { status: 400 });
     }
 
@@ -83,7 +83,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       const nome = b.cliente?.nome ?? atual.cliente.nome;
       await avisarAdvogado(advogadoChave, {
         title: "Nova ficha para você",
-        body: `${nome} × ${empresa}`,
+        // Família corre em segredo de justiça: o aviso no celular não diz o caso.
+        body: atual.area === "FAMILIA" ? `Ficha nova de ${nome}` : `${nome} × ${empresa}`,
         url: `/clientes/${atual.clienteId}/fichas/${id}`,
         tag: "ficha",
       }).catch((err) => console.error("[ficha] aviso ao advogado", err));

@@ -28,6 +28,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       advogadoNome,
       cliente,
       tiposEnviados: f.cliente.documentos.map((d) => d.tipo),
+      area: ficha.area,
     });
     const arquivo = await gerarWord(secoes, { escritorio: APP_NAME, cliente: cliente.nome, empresa: ficha.empresa });
     const nome = `Ficha - ${cliente.nome}${ficha.empresa ? ` x ${ficha.empresa}` : ""}.docx`;

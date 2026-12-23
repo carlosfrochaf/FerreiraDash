@@ -36,3 +36,19 @@ describe("secoesDaFicha", () => {
     expect(s.find((x) => x.titulo.startsWith("Principais"))!.linhas).toEqual([["", "Fazia 12h"]]);
   });
 });
+
+describe("secoesDaFicha de outras áreas", () => {
+  it("cível traz o caso e os blocos da área, sem os blocos trabalhistas", () => {
+    const s = secoesDaFicha({
+      ...base,
+      empresa: "Voo",
+      area: "CIVEL",
+      dados: { relato: "Voo cancelado", areaDados: { fato: "Cancelaram o voo", negativado: false }, contrato: { funcaoInicial: "X" } },
+    });
+    expect(s.find((x) => x.titulo === "Caso")!.linhas).toContainEqual(["Tipo de caso", "Voo"]);
+    expect(s.find((x) => x.titulo === "O que aconteceu")!.linhas).toContainEqual(["O que aconteceu", "Cancelaram o voo"]);
+    expect(s.find((x) => x.titulo === "Tentativas de resolver")!.linhas).toContainEqual(["Está negativado?", "Não"]);
+    expect(s.find((x) => x.titulo === "Contrato de trabalho")).toBeUndefined();
+    expect(s.find((x) => x.titulo.startsWith("Dados do(a) cliente"))!.titulo).toContain("consumidor");
+  });
+});

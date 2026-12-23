@@ -112,3 +112,13 @@ describe("SalvadorFicha", () => {
     expect(montar().s.receber(depois, r, "2026-12-01T13:00:00Z").dados).toEqual({ relato: "outro aparelho", contrato: { admissao: "2024-01-01" } });
   });
 });
+
+describe("dados das outras áreas", () => {
+  it("salva só o campo da área que mudou e mescla com o que já estava", () => {
+    const antes = { empresa: "Voo", advogado: "", causa: "", cliente: {}, dados: { areaDados: { fato: "A", negativado: true } } };
+    const depois = { ...antes, dados: { areaDados: { fato: "B", negativado: true } } };
+    const m = diferenca(antes, depois);
+    expect(m.dados).toEqual({ areaDados: { fato: "B" } });
+    expect(mesclarDados(antes.dados, m.dados!)).toEqual({ areaDados: { fato: "B", negativado: true } });
+  });
+});

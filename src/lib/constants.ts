@@ -1,6 +1,6 @@
 import { MARCA } from "./marca";
 
-/** Nome e subtítulo do escritório desta cópia (configuração da Vercel; padrão Ferreira & Rocha). */
+/** Nome e subtítulo do escritório desta cópia (configuração da Vercel). */
 export const APP_NAME = MARCA.nome;
 export const APP_SUBTITLE = MARCA.subtitulo;
 

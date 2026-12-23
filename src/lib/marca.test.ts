@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { corDaMarca, marcaDoAmbiente } from "./marca";
+import { corDaMarca, marcaDoAmbiente, iniciais, usaIconePadrao } from "./marca";
 
 describe("corDaMarca", () => {
   it("sem cor ou cor inválida usa o dourado", () => {
@@ -45,5 +45,19 @@ describe("marcaDoAmbiente", () => {
   });
   it("campos em branco valem como vazios", () => {
     expect(marcaDoAmbiente({ NEXT_PUBLIC_ESCRITORIO_NOME: " ", ESCRITORIO_LOGO_URL: "" })).toEqual(marcaDoAmbiente({}));
+  });
+});
+
+describe("iniciais e logo padrão", () => {
+  it("pega a primeira letra das duas primeiras palavras, sem conectivos", () => {
+    expect(iniciais("Escritório Modelo")).toBe("EM");
+    expect(iniciais("Silva & Souza Advogados")).toBe("SS");
+    expect(iniciais("Escritório de Advocacia Lima")).toBe("EA");
+    expect(iniciais("  lima ")).toBe("L");
+    expect(iniciais("")).toBe("?");
+  });
+  it("só a Ferreira & Rocha usa o ícone que vem com o app", () => {
+    expect(usaIconePadrao(marcaDoAmbiente({}))).toBe(true);
+    expect(usaIconePadrao(marcaDoAmbiente({ NEXT_PUBLIC_ESCRITORIO_NOME: "Escritório Modelo" }))).toBe(false);
   });
 });

@@ -70,3 +70,17 @@ export const MARCA: Marca = marcaDoAmbiente({
   NEXT_PUBLIC_ESCRITORIO_COR: process.env.NEXT_PUBLIC_ESCRITORIO_COR,
   ESCRITORIO_LOGO_URL: typeof window === "undefined" ? process.env.ESCRITORIO_LOGO_URL : undefined,
 });
+
+const CONECTIVOS = new Set(["&", "e", "de", "da", "do", "das", "dos"]);
+
+/** Iniciais do nome do escritório para o ícone (até duas letras). */
+export function iniciais(nome: string): string {
+  const palavras = nome.trim().split(/\s+/).filter((p) => p && !CONECTIVOS.has(p.toLowerCase()));
+  const letras = palavras.slice(0, 2).map((p) => p[0].toUpperCase()).join("");
+  return letras || "?";
+}
+
+/** O ícone que vem com o app é o da Ferreira & Rocha: os outros escritórios ganham as iniciais. */
+export function usaIconePadrao(m: Marca): boolean {
+  return m.nome === PADRAO.nome;
+}

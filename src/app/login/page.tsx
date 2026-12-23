@@ -82,7 +82,7 @@ function LoginForm() {
 
   return (
     <div className="flex w-full max-w-sm flex-col items-center gap-5">
-      {/* Logotipo do escritório (gerado da configuração; padrão: o da Ferreira & Rocha). */}
+      {/* Logotipo do escritório (gerado da configuração; ou as iniciais). */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src="/apple-icon"

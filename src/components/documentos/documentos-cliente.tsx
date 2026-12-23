@@ -1,5 +1,6 @@
 "use client";
-
+
+import { tiposDaCausaPara, type Area } from "@/lib/areas";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -28,7 +29,6 @@ import {
   nomePeloTipo,
   nomeSemExtensao,
   rotuloTipo,
-  TIPOS_DA_CAUSA,
   TIPOS_PESSOAIS,
   type TipoDoc,
 } from "@/lib/documentos";
@@ -63,6 +63,7 @@ export function DocumentosCliente({
   podeEditar = true,
   apagaSoOsMeus,
   cpf,
+  areas = ["TRABALHISTA"],
 }: {
   clienteId: string;
   documentos: DocumentoDaFicha[];
@@ -73,7 +74,10 @@ export function DocumentosCliente({
   apagaSoOsMeus?: string;
   /** Número do CPF do cadastro (o CPF é digitado, não é foto). */
   cpf?: string | null;
+  /** Áreas do escritório: decidem os tipos de documento da causa. */
+  areas?: Area[];
 }) {
+  const tiposCausa = tiposDaCausaPara(areas);
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [tipo, setTipo] = useState<TipoDoc>("RG_CNH");
@@ -348,6 +352,7 @@ export function DocumentosCliente({
           doc={editando}
           nomes={documentos.filter((d) => d.id !== editando.id).map((d) => d.nome)}
           causas={causas}
+          tiposCausa={tiposCausa}
           onFechar={() => setEditando(null)}
           onSalvo={() => {
             setEditando(null);
@@ -402,7 +407,7 @@ export function DocumentosCliente({
                 ))}
               </optgroup>
               <optgroup label="Da causa">
-                {TIPOS_DA_CAUSA.map((t) => (
+                {tiposCausa.map((t) => (
                   <option key={t} value={t}>
                     {rotuloTipo(t)}
                   </option>
@@ -486,6 +491,7 @@ export function DocumentosCliente({
           <EnviarPasta
             clienteId={clienteId}
             causas={causas}
+            tiposCausa={tiposCausa}
             nomes={documentos.map((d) => d.nome)}
             bloqueado={!!enviando}
           />

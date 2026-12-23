@@ -220,6 +220,7 @@ export function FichaCliente({
         clienteId={cliente.id}
         documentos={documentos}
         causas={titulos}
+        areas={areas}
         storagePronto={storagePronto}
         podeEditar={podeEnviarDocs}
         apagaSoOsMeus={apagaSoOsMeus}

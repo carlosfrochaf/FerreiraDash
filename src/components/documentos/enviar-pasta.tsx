@@ -22,11 +22,14 @@ const semRaiz = (c: string) => c.split("/").slice(1).join("/") || c;
 export function EnviarPasta({
   clienteId,
   causas,
+  tiposCausa = TIPOS_DA_CAUSA,
   nomes,
   bloqueado,
 }: {
   clienteId: string;
   causas: { id: string; titulo: string }[];
+  /** Tipos da causa das áreas do escritório. */
+  tiposCausa?: TipoDoc[];
   /** Nomes dos documentos que o cliente já tem. */
   nomes: string[];
   bloqueado?: boolean;
@@ -77,7 +80,7 @@ export function EnviarPasta({
         const [pronto] = await prepararArquivos([i.arquivo], false);
         const problema = arquivoAceito(pronto.type, pronto.size);
         if (problema) throw new Error(problema);
-        await enviarDocumento(pronto, { clienteId, tipo: i.tipo, recebimentoId: TIPOS_DA_CAUSA.includes(i.tipo) ? causa || null : null });
+        await enviarDocumento(pronto, { clienteId, tipo: i.tipo, recebimentoId: !TIPOS_PESSOAIS.includes(i.tipo) && i.tipo !== "OUTRO" ? causa || null : null });
         ok++;
       } catch (e) {
         falhas.set(i.id, e instanceof Error ? e.message : "não foi enviado.");
@@ -156,7 +159,7 @@ export function EnviarPasta({
                       onChange={(e) => mudar(i.id, { tipo: e.target.value as TipoDoc })}
                       aria-label={`Tipo de ${i.arquivo.name}`}
                     >
-                      {[...TIPOS_PESSOAIS, ...TIPOS_DA_CAUSA, "OUTRO" as TipoDoc].map((t) => (
+                      {[...TIPOS_PESSOAIS, ...tiposCausa, "OUTRO" as TipoDoc].map((t) => (
                         <option key={t} value={t}>
                           {rotuloTipo(t)}
                         </option>

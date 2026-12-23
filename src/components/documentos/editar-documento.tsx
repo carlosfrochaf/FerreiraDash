@@ -14,6 +14,7 @@ export function EditarDocumento({
   doc,
   nomes,
   causas,
+  tiposCausa = TIPOS_DA_CAUSA,
   onFechar,
   onSalvo,
 }: {
@@ -21,6 +22,8 @@ export function EditarDocumento({
   /** Nomes dos outros documentos do cliente (para numerar repetidos). */
   nomes: string[];
   causas: { id: string; titulo: string }[];
+  /** Tipos da causa das áreas do escritório. */
+  tiposCausa?: TipoDoc[];
   onFechar: () => void;
   onSalvo: () => void;
 }) {
@@ -84,7 +87,7 @@ export function EditarDocumento({
               ))}
             </optgroup>
             <optgroup label="Da causa">
-              {TIPOS_DA_CAUSA.map((t) => (
+              {(TIPOS_PESSOAIS.includes(doc.tipo) || doc.tipo === "OUTRO" || tiposCausa.includes(doc.tipo) ? tiposCausa : [doc.tipo, ...tiposCausa]).map((t) => (
                 <option key={t} value={t}>
                   {rotuloTipo(t)}
                 </option>

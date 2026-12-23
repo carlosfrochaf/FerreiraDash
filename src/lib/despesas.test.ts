@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { estaAtrasado, resumirDespesas, separarPorStatus, tipoDaDespesa } from "./despesas";
+import { estaAtrasado, resumirDespesas, separarPorPrazo, separarPorStatus, tipoDaDespesa } from "./despesas";
 import type { Movimento } from "./extrato";
 
 let seq = 0;
@@ -111,5 +111,23 @@ describe("salário por mês de referência", () => {
     expect(estaAtrasado(mov({ data: "2026-10-01" }), "2026-10-30")).toBe(true);
     expect(estaAtrasado(mov({ data: "2026-10-01", status: "PAGO" }), "2026-10-30")).toBe(false);
     expect(estaAtrasado(mov({ data: "2026-11-01" }), "2026-10-30")).toBe(false);
+  });
+});
+
+describe("separarPorPrazo", () => {
+  it("separa atrasadas, a vencer e pagas; salário pendente fica em a vencer", () => {
+    const itens = [
+      mov({ key: "a", data: "2026-12-28", status: "PENDENTE" }),
+      mov({ key: "b", data: "2026-12-10", status: "PENDENTE", valor: 50 }),
+      mov({ key: "c", data: "2026-12-05", status: "PAGO" }),
+      mov({ key: "d", data: "2026-12-01", status: "PENDENTE", mesReferencia: "2026-12" }),
+      mov({ key: "e", data: "2026-12-03", status: "NAO_PAGO" }),
+    ];
+    const r = separarPorPrazo(itens, "2026-12-23");
+    expect(r.atrasadas.itens.map((i) => i.key)).toEqual(["e", "b"]);
+    expect(r.atrasadas.total).toBe(150);
+    expect(r.aVencer.itens.map((i) => i.key)).toEqual(["d", "a"]);
+    expect(r.pagas.itens.map((i) => i.key)).toEqual(["c"]);
+    expect(r.pagas.total).toBe(100);
   });
 });

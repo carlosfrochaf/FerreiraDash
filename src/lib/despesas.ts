@@ -92,3 +92,19 @@ export function separarPorStatus<T extends Movimento>(itens: T[]) {
   const soma = (l: T[]) => reais(l.reduce((s, i) => s + paraCentavos(i.valor), BigInt(0)));
   return { pendentes, pagos, totalPendentes: soma(pendentes), totalPagos: soma(pagos) };
 }
+
+/**
+ * Lista da tela em três blocos: atrasadas (mais antiga primeiro), a vencer
+ * (mais próxima primeiro; salário pendente entra aqui) e pagas (mais recente primeiro).
+ */
+export function separarPorPrazo<T extends Movimento>(itens: T[], hoje: string) {
+  const { pendentes, pagos, totalPagos } = separarPorStatus(itens);
+  const soma = (l: T[]) => reais(l.reduce((s, i) => s + paraCentavos(i.valor), BigInt(0)));
+  const atrasadas = pendentes.filter((i) => estaAtrasado(i, hoje));
+  const aVencer = pendentes.filter((i) => !estaAtrasado(i, hoje));
+  return {
+    atrasadas: { itens: atrasadas, total: soma(atrasadas) },
+    aVencer: { itens: aVencer, total: soma(aVencer) },
+    pagas: { itens: pagos, total: totalPagos },
+  };
+}

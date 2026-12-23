@@ -29,7 +29,7 @@
 
 ---
 
-### Tarefa 1: Módulo das áreas e tipos de documento novos
+### Task 1: Módulo das áreas e tipos de documento novos
 
 **Arquivos:**
 - criar `src/lib/areas.ts` e `src/lib/areas.test.ts`;
@@ -63,7 +63,7 @@
 - [ ] Implementar e rodar `npx vitest run src/lib/areas.test.ts src/lib/documentos.test.ts`. Resultado esperado: tudo passa.
 - [ ] Commit: `feat: areas do direito e tipos de documento por area`.
 
-### Tarefa 2: Banco e configuração
+### Task 2: Banco e configuração
 
 **Arquivos:**
 - mudar `prisma/schema.prisma`;
@@ -82,7 +82,7 @@
 - [ ] Aplicar a migração **só** no banco do teste (`flkcburgjogyzkkzjyzs`) e registrar em `_prisma_migrations` como as anteriores.
 - [ ] Commit: `feat: area da ficha e configuracao do escritorio no banco`.
 
-### Tarefa 3: Tela "Meu escritório"
+### Task 3: Tela "Meu escritório"
 
 **Arquivos:**
 - criar `src/app/api/configuracao/route.ts`, `src/app/meu-escritorio/page.tsx`, `src/app/meu-escritorio/areas-form.tsx` e `src/lib/configuracao.test.ts`;
@@ -105,7 +105,7 @@
 - [ ] Item "Meu escritório" no menu Ajustes, com o ícone `Building2`, visível só para o DONO.
 - [ ] Commit: `feat: tela meu escritorio com as areas`.
 
-### Tarefa 4: Nova ficha com área
+### Task 4: Nova ficha com área
 
 **Arquivos:**
 - mudar `src/app/api/fichas/route.ts`, `src/components/fichas/fichas-do-cliente.tsx`, `src/app/clientes/[id]/page.tsx` (passa `areas`) e `src/lib/fichas-servico.ts`, que passa a ter `area: Area` em `FichaSerializada` via `areaDaFicha`;
@@ -123,7 +123,7 @@
 - [ ] ZapSign: com o trabalhista marcado, nada muda. Sem ele, a ficha é criada com `area` igual à primeira área marcada e o preenchimento pelo contrato é pulado.
 - [ ] Commit: `feat: nova ficha escolhe a area`.
 
-### Tarefa 5: Formulário, envio e Word das outras áreas
+### Task 5: Formulário, envio e Word das outras áreas
 
 **Arquivos:**
 - mudar `src/lib/ficha.ts` (o schema e `podeEnviarFicha`), `src/lib/ficha.test.ts`, `src/components/fichas/ficha-form.tsx`, `src/lib/ficha-word.ts`, `src/lib/ficha-word.test.ts` e `src/app/api/fichas/[id]/route.ts`.
@@ -148,7 +148,7 @@
 - [ ] Na rota PATCH, o aviso da família tem o corpo `Ficha nova de ${nome}`; nas outras áreas, nada muda.
 - [ ] Commit: `feat: ficha e word das outras areas`.
 
-### Tarefa 6: Documentos por área
+### Task 6: Documentos por área
 
 **Arquivos:**
 - mudar `src/components/documentos/documentos-cliente.tsx`, `editar-documento.tsx` e `enviar-pasta.tsx`, e a página que monta esses componentes, que passa `areas`.
@@ -157,7 +157,7 @@
 - [ ] Em `enviar-pasta.tsx`, a verificação "é da causa" passa a usar `!TIPOS_PESSOAIS.includes(tipo)`.
 - [ ] Commit: `feat: tipos de documento seguem as areas do escritorio`.
 
-### Tarefa 7: Verificar, revisar e publicar
+### Task 7: Verificar, revisar e publicar
 - [ ] Rodar `npx tsc --noEmit`, `npx vitest run` e `npx next build`, que devem ficar limpos.
 - [ ] Fazer uma revisão de todo o branch com um revisor novo.
 - [ ] Fazer push de `feat/login-por-pessoa` e esperar a Vercel ficar Ready.

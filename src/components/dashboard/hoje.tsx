@@ -81,7 +81,7 @@ const curta = (d: string) => formatarDataCurta(d).replace(/ \d{4}$/, "");
 
 /** O que falta ao cliente, em poucas palavras. */
 function resumoFaltando(f: { pessoais: TipoDoc[]; porCausa: Record<string, TipoDoc[]>; cpf: boolean }): string {
-  const itens = [...(f.cpf ? ["número do CPF"] : []), ...new Set([...f.pessoais, ...Object.values(f.porCausa).flat()].map((t) => rotuloTipo(t).toLowerCase()))];
+  const itens = [...(f.cpf ? ["número do CPF"] : []), ...new Set([...f.pessoais, ...Object.values(f.porCausa).flat()].map((t) => rotuloTipo(t)))];
   return `Falta ${itens.slice(0, 2).join(", ")}${itens.length > 2 ? ` e mais ${itens.length - 2}` : ""}`;
 }
 
@@ -161,7 +161,7 @@ export async function Hoje({ eu }: { eu: UsuarioLogado }) {
   if (peticoes.length === 0) emDia.push("Nenhuma petição nos últimos 7 dias");
   if (!advogado && faltando.length === 0) emDia.push("Documentos de todos os clientes em dia");
 
-  // Computador: à esquerda o que pede ação do escritório; à direita a agenda. Cada coluna empilha sozinha.
+  // Computador: à esquerda o que pede ação hoje (avisos e fichas); à direita a agenda e as pendências de documento. Cada coluna empilha sozinha.
   return (
     <div className="space-y-4">
       {resumo && (
@@ -214,18 +214,6 @@ export async function Hoje({ eu }: { eu: UsuarioLogado }) {
             </Bloco>
           )}
 
-          {!advogado && faltando.length > 0 && (
-            <Bloco
-              titulo="Documentos faltando"
-              icone={FileWarning}
-              total={faltando.length}
-              verTodos={faltando.length > 5 ? { href: "/clientes", texto: `Ver os ${faltando.length} clientes` } : undefined}
-            >
-              {faltando.slice(0, 5).map((c) => (
-                <Linha key={c.id} href={`/clientes/${c.id}`} titulo={c.nome} sub={resumoFaltando(c.falta)} />
-              ))}
-            </Bloco>
-          )}
         </div>
 
         <div className="space-y-4">
@@ -277,6 +265,19 @@ export async function Hoje({ eu }: { eu: UsuarioLogado }) {
             <Bloco titulo="Petições da semana" icone={FileSignature} total={peticoes.length}>
               {peticoes.map((p) => (
                 <Linha key={p.id} titulo={p.descricao} sub={p.clienteNome} lado={<Quando>{curta(dataDoDb(p.dataEntrega))}</Quando>} />
+              ))}
+            </Bloco>
+          )}
+
+          {!advogado && faltando.length > 0 && (
+            <Bloco
+              titulo="Documentos faltando"
+              icone={FileWarning}
+              total={faltando.length}
+              verTodos={faltando.length > 5 ? { href: "/clientes", texto: `Ver os ${faltando.length} clientes` } : undefined}
+            >
+              {faltando.slice(0, 5).map((c) => (
+                <Linha key={c.id} href={`/clientes/${c.id}`} titulo={c.nome} sub={resumoFaltando(c.falta)} />
               ))}
             </Bloco>
           )}

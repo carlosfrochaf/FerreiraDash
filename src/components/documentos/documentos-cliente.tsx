@@ -1,12 +1,14 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
+  Crop,
   Download,
   Eye,
   FileText,
   Loader2,
+  ClipboardPaste,
   Pencil,
   Trash2,
   Upload,
@@ -14,16 +16,25 @@ import {
 import { Button } from "@/components/ui/button";
 import { CampoEscolha } from "@/components/ui/campo-escolha";
 import { formatarDataCurta } from "@/lib/datas";
-import { ehImagem, paraPdf } from "@/lib/pdf-imagem";
+import { ehAudio, prepararArquivos } from "@/lib/audio-mp3";
+import { ehImagem, ehPdf, paraPdf, pdfEmFotos } from "@/lib/pdf-imagem";
+import { AjustarFoto } from "@/components/documentos/ajustar-foto";
+import { EditarDocumento } from "@/components/documentos/editar-documento";
+import { EnviarPasta } from "@/components/documentos/enviar-pasta";
 import { enviarDocumento } from "@/lib/enviar-documento";
 import {
   arquivoAceito,
   documentosFaltando,
+  nomePeloTipo,
+  nomeSemExtensao,
   rotuloTipo,
   TIPOS_DA_CAUSA,
   TIPOS_PESSOAIS,
   type TipoDoc,
 } from "@/lib/documentos";
+
+// Assinados ou vindos do processo: ajustar viraria foto e perderia a assinatura digital.
+const NAO_AJUSTA: TipoDoc[] = ["PROCURACAO", "CONTRATO_HONORARIOS", "DECLARACAO_HIPOSSUFICIENCIA", "PETICAO", "DECISAO", "ACORDO_ATA", "ALVARA", "COMPROVANTE"];
 
 export type DocumentoDaFicha = {
   id: string;
@@ -73,6 +84,47 @@ export function DocumentosCliente({
   // Várias fotos de uma vez: pergunta se junta num PDF só antes de enviar.
   const [fotos, setFotos] = useState<File[] | null>(null);
   const [juntar, setJuntar] = useState(true);
+  const [editando, setEditando] = useState<DocumentoDaFicha | null>(null);
+  // Fotos abertas na tela de ajuste e o que fazer com elas depois.
+  const [ajustando, setAjustando] = useState<{ arquivos: File[]; pronto: (f: File[]) => void } | null>(null);
+
+  // Imagem copiada (WhatsApp, print) e colada com Ctrl+V: ajusta e espera no painel, para juntar frente e verso.
+  const ocupado = !!(enviando || ajustando || editando);
+  const colar = useRef<(e: ClipboardEvent) => void>(() => {});
+  colar.current = (e) => {
+    const arquivos = [...(e.clipboardData?.files ?? [])];
+    if (!arquivos.length || ocupado) return;
+    e.preventDefault();
+    setErro("");
+    const agora = new Date();
+    const hora = `${String(agora.getHours()).padStart(2, "0")}h${String(agora.getMinutes()).padStart(2, "0")}m${String(agora.getSeconds()).padStart(2, "0")}`;
+    const comNome = arquivos.map((a, i) =>
+      ehImagem(a.type) && /^image\.\w+$/i.test(a.name)
+        ? new File([a], `colado-${hora}${arquivos.length > 1 ? `-${i + 1}` : ""}.${a.type.split("/")[1] || "png"}`, { type: a.type })
+        : a,
+    );
+    const imagens = comNome.filter((a) => ehImagem(a.type));
+    const outros = comNome.filter((a) => !ehImagem(a.type));
+    if (outros.length) void enviar(outros, false);
+    if (!imagens.length) return;
+    setAjustando({
+      arquivos: imagens,
+      pronto: (ajustadas) => {
+        setAjustando(null);
+        setFotos((f) => {
+          if (!f?.length) setJuntar(true);
+          return [...(f ?? []), ...ajustadas];
+        });
+      },
+    });
+  };
+  const aceitaColar = podeEditar && storagePronto;
+  useEffect(() => {
+    if (!aceitaColar) return;
+    const ouvir = (e: ClipboardEvent) => colar.current(e);
+    document.addEventListener("paste", ouvir);
+    return () => document.removeEventListener("paste", ouvir);
+  }, [aceitaColar]);
 
   const faltando = documentosFaltando(documentos, causas, cpf ?? null);
   const pessoais = documentos.filter((d) => !d.recebimentoId);
@@ -83,6 +135,23 @@ export function DocumentosCliente({
     const arquivos = lista ? [...lista] : [];
     if (input.current) input.current.value = "";
     if (!arquivos.length) return;
+    const fotosEscolhidas = arquivos.filter((a) => ehImagem(a.type));
+    if (fotosEscolhidas.length) {
+      // Antes de virar PDF, abre a tela para endireitar, cortar e clarear.
+      setAjustando({
+        arquivos: fotosEscolhidas,
+        pronto: (ajustadas) => {
+          setAjustando(null);
+          let k = 0;
+          seguirEscolha(arquivos.map((a) => (ehImagem(a.type) ? ajustadas[k++] : a)));
+        },
+      });
+      return;
+    }
+    seguirEscolha(arquivos);
+  }
+
+  function seguirEscolha(arquivos: File[]) {
     if (arquivos.filter((a) => ehImagem(a.type)).length >= 2) {
       setJuntar(true);
       setFotos(arquivos);
@@ -97,15 +166,16 @@ export function DocumentosCliente({
     const erros: string[] = [];
     let arquivos: File[];
     try {
-      setEnviando("Convertendo para PDF…");
-      arquivos = await paraPdf(escolhidos, juntarTudo);
+      setEnviando("Convertendo…");
+      arquivos = await prepararArquivos(escolhidos, juntarTudo);
     } catch (e) {
       setEnviando("");
       setErro(
-        e instanceof Error ? e.message : "Não foi possível converter para PDF.",
+        e instanceof Error ? e.message : "Não foi possível converter o arquivo.",
       );
       return;
     }
+    const nomes = documentos.map((d) => d.nome);
     for (const [i, a] of arquivos.entries()) {
       const problema = arquivoAceito(a.type, a.size);
       if (problema) {
@@ -114,11 +184,15 @@ export function DocumentosCliente({
       }
       setEnviando(`Enviando ${i + 1} de ${arquivos.length}…`);
       try {
-        await enviarDocumento(a, {
+        // Áudio nunca é RG, CTPS etc.: se ficou um tipo pessoal, vai como mensagem.
+        const t = ehAudio(a) && TIPOS_PESSOAIS.includes(tipo) ? "PRINTS" : tipo;
+        const nome = nomePeloTipo(t, a.name, nomes);
+        await enviarDocumento(new File([a], nome, { type: a.type }), {
           clienteId,
-          tipo,
+          tipo: t,
           recebimentoId: causa || null,
         });
+        nomes.push(nome);
       } catch (e) {
         erros.push(
           e instanceof Error ? e.message : `${a.name}: não foi enviado.`,
@@ -130,16 +204,44 @@ export function DocumentosCliente({
     router.refresh();
   }
 
-  function renomear(d: DocumentoDaFicha) {
-    const nome = prompt("Novo nome do documento:", d.nome)?.trim();
-    if (!nome || nome === d.nome) return;
-    startTransition(async () => {
-      await fetch(`/api/documentos/${d.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ nome }),
-      });
-      router.refresh();
+  // Documento já enviado: abre as páginas na tela de ajuste e troca pelo ajustado.
+  async function ajustar(d: DocumentoDaFicha) {
+    setErro("");
+    setEnviando("Abrindo…");
+    let paginas: File[];
+    try {
+      const res = await fetch(`/api/documentos/${d.id}`);
+      if (!res.ok) throw new Error();
+      const blob = await res.blob();
+      const arq = new File([blob], d.nome, { type: blob.type || d.mime });
+      paginas = ehPdf(arq) ? await pdfEmFotos(arq, d.nome) : [arq];
+    } catch {
+      setEnviando("");
+      setErro(`Não foi possível abrir "${d.nome}".`);
+      return;
+    }
+    setEnviando("");
+    setAjustando({
+      arquivos: paginas,
+      pronto: async (ajustadas) => {
+        setAjustando(null);
+        try {
+          setEnviando("Salvando o ajuste…");
+          const [pdf] = await paraPdf(ajustadas, true);
+          const nome = /\.pdf$/i.test(d.nome) ? d.nome : `${d.nome}.pdf`;
+          const final = new File([pdf], nome, { type: "application/pdf" });
+          const problema = arquivoAceito(final.type, final.size);
+          if (problema) throw new Error(problema);
+          await enviarDocumento(final, { clienteId, tipo: d.tipo, recebimentoId: d.recebimentoId });
+          const res = await fetch(`/api/documentos/${d.id}`, { method: "DELETE" }).catch(() => null);
+          if (!res?.ok) setErro("O ajustado foi salvo, mas o antigo não saiu. Apague o antigo à mão.");
+        } catch (e) {
+          setErro(e instanceof Error && e.message ? e.message : "Não foi possível salvar o ajuste.");
+        }
+        setEnviando("");
+        // Até a lista atualizar, a linha antiga (já apagada) fica travada.
+        startTransition(() => router.refresh());
+      },
     });
   }
 
@@ -169,7 +271,7 @@ export function DocumentosCliente({
           <li key={d.id} className="flex items-center gap-2 px-3 py-2">
             <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium">{d.nome}</p>
+              <p className="truncate text-sm font-medium">{nomeSemExtensao(d.nome)}</p>
               <p className="text-[11px] text-muted-foreground">
                 {rotuloTipo(d.tipo)} ·{" "}
                 {formatarDataCurta(d.enviadoEm.slice(0, 10))} ·{" "}
@@ -194,13 +296,26 @@ export function DocumentosCliente({
             >
               <Download className="h-4 w-4" />
             </a>
+            {podeMexer(d) && !NAO_AJUSTA.includes(d.tipo) && !d.mime.startsWith("audio/") && (
+              <button
+                type="button"
+                onClick={() => void ajustar(d)}
+                disabled={!!enviando || pending}
+                className="rounded-lg p-1.5 text-muted-foreground hover:bg-accent"
+                title="Ajustar (endireitar, cortar, clarear)"
+                aria-label="Ajustar"
+              >
+                <Crop className="h-4 w-4" />
+              </button>
+            )}
             {podeMexer(d) && (
               <button
                 type="button"
-                onClick={() => renomear(d)}
+                onClick={() => setEditando(d)}
+                disabled={!!enviando || pending}
                 className="rounded-lg p-1.5 text-muted-foreground hover:bg-accent"
-                title="Renomear"
-                aria-label="Renomear"
+                title="Editar nome e categoria"
+                aria-label="Editar"
               >
                 <Pencil className="h-4 w-4" />
               </button>
@@ -209,7 +324,7 @@ export function DocumentosCliente({
               <button
                 type="button"
                 onClick={() => apagar(d)}
-                disabled={pending}
+                disabled={!!enviando || pending}
                 className="rounded-lg p-1.5 text-muted-foreground hover:bg-rose-500/10 hover:text-rose-300"
                 title="Apagar"
                 aria-label="Apagar"
@@ -227,6 +342,26 @@ export function DocumentosCliente({
 
   return (
     <section className="space-y-3">
+      {editando && (
+        <EditarDocumento
+          key={editando.id}
+          doc={editando}
+          nomes={documentos.filter((d) => d.id !== editando.id).map((d) => d.nome)}
+          causas={causas}
+          onFechar={() => setEditando(null)}
+          onSalvo={() => {
+            setEditando(null);
+            router.refresh();
+          }}
+        />
+      )}
+      {ajustando && (
+        <AjustarFoto
+          arquivos={ajustando.arquivos}
+          onPronto={ajustando.pronto}
+          onCancelar={() => setAjustando(null)}
+        />
+      )}
       <h2 className="text-sm font-bold uppercase tracking-wide text-muted-foreground">
         Documentos
       </h2>
@@ -294,26 +429,32 @@ export function DocumentosCliente({
             ref={input}
             type="file"
             multiple
-            accept="image/*,application/pdf"
+            accept="image/*,application/pdf,audio/*,.ogg,.oga,.opus,.mp3,.m4a,.aac,.wav"
             className="hidden"
             onChange={(e) => escolher(e.target.files)}
           />
           {fotos && (
             <div className="space-y-2 rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm">
-              <p>{fotos.length} arquivos escolhidos.</p>
-              <label className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={juntar}
-                  onChange={(e) => setJuntar(e.target.checked)}
-                />
-                Juntar em um PDF só (ex.: frente e verso do RG)
-              </label>
+              <p>
+                {fotos.length === 1 ? "1 imagem pronta." : `${fotos.length} arquivos escolhidos.`} Vai como{" "}
+                <strong>{rotuloTipo(tipo)}</strong>
+                {causa ? ` (${causas.find((c) => c.id === causa)?.titulo ?? "causa"})` : ""}. Pode colar mais (Ctrl+V).
+              </p>
+              {fotos.length > 1 && (
+                <label className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={juntar}
+                    onChange={(e) => setJuntar(e.target.checked)}
+                  />
+                  Juntar em um PDF só (ex.: frente e verso do RG)
+                </label>
+              )}
               <div className="flex gap-2">
                 <Button
                   type="button"
                   size="sm"
-                  onClick={() => enviar(fotos, juntar)}
+                  onClick={() => enviar(fotos, fotos.length > 1 && juntar)}
                 >
                   <Upload /> Enviar
                 </Button>
@@ -336,8 +477,18 @@ export function DocumentosCliente({
             onClick={() => input.current?.click()}
           >
             {enviando ? <Loader2 className="animate-spin" /> : <Upload />}{" "}
-            {enviando || "Enviar arquivos (foto vira PDF; até 10 MB)"}
+            {enviando || "Enviar arquivos (foto vira PDF, áudio vira MP3; até 10 MB)"}
           </Button>
+          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <ClipboardPaste className="h-3.5 w-3.5 shrink-0" />
+            Ou copie a imagem no WhatsApp (botão direito → Copiar imagem) e aperte Ctrl+V aqui.
+          </p>
+          <EnviarPasta
+            clienteId={clienteId}
+            causas={causas}
+            nomes={documentos.map((d) => d.nome)}
+            bloqueado={!!enviando}
+          />
           {erro && <p className="text-xs text-rose-300">{erro}</p>}
         </div>
       ) : (

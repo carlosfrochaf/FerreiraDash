@@ -3,7 +3,7 @@
 import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, ChevronDown, ExternalLink, Loader2, RefreshCw, Scale, Undo2 } from "lucide-react";
+import { Check, CheckCheck, ChevronDown, ExternalLink, Loader2, RefreshCw, Scale, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
@@ -37,9 +37,25 @@ export function IntimacoesLista({ intimacoes, temOab }: { intimacoes: IntimacaoT
   const router = useRouter();
   const [aba, setAba] = useState<Aba>("novas");
   const [buscando, startBusca] = useTransition();
+  const [marcando, startMarcar] = useTransition();
   const [msg, setMsg] = useState<{ ok: boolean; texto: string } | null>(null);
   const novas = intimacoes.filter((i) => !i.lida).length;
   const lista = useMemo(() => (aba === "novas" ? intimacoes.filter((i) => !i.lida) : intimacoes), [aba, intimacoes]);
+
+  function marcarTodas() {
+    const ids = intimacoes.filter((i) => !i.lida).map((i) => i.id);
+    if (!confirm(`Marcar ${ids.length === 1 ? "a intimação não lida" : `as ${ids.length} intimações não lidas`} como lida${ids.length === 1 ? "" : "s"}?`)) return;
+    setMsg(null);
+    startMarcar(async () => {
+      const res = await fetch("/api/intimacoes/lidas", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids }),
+      }).catch(() => null);
+      if (!res?.ok) return setMsg({ ok: false, texto: "Não foi possível marcar agora. Tente de novo." });
+      router.refresh();
+    });
+  }
 
   function buscar() {
     setMsg(null);
@@ -73,11 +89,18 @@ export function IntimacoesLista({ intimacoes, temOab }: { intimacoes: IntimacaoT
             </button>
           ))}
         </div>
-        {temOab && (
-          <Button type="button" variant="outline" size="sm" onClick={buscar} disabled={buscando}>
-            {buscando ? <Loader2 className="animate-spin" /> : <RefreshCw />} Buscar agora
-          </Button>
-        )}
+        <div className="flex flex-wrap gap-2">
+          {novas > 0 && (
+            <Button type="button" variant="outline" size="sm" onClick={marcarTodas} disabled={marcando}>
+              {marcando ? <Loader2 className="animate-spin" /> : <CheckCheck />} Marcar todas como lidas
+            </Button>
+          )}
+          {temOab && (
+            <Button type="button" variant="outline" size="sm" onClick={buscar} disabled={buscando}>
+              {buscando ? <Loader2 className="animate-spin" /> : <RefreshCw />} Buscar agora
+            </Button>
+          )}
+        </div>
       </div>
       {msg && <p className={cn("text-sm", msg.ok ? "text-emerald-400" : "text-rose-300")}>{msg.texto}</p>}
 

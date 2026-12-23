@@ -31,6 +31,7 @@ export default async function FichaPage({ params }: { params: Promise<{ id: stri
         <ChevronLeft className="h-4 w-4" /> {f.cliente.nome}
       </Link>
       <FichaForm
+        key={f.id}
         ficha={serializarFicha(f)}
         cliente={serializarCliente(f.cliente)}
         advogados={advogados}

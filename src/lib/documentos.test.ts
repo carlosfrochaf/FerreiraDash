@@ -1,5 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { arquivoAceito, documentosFaltando, rotuloTipo } from "./documentos";
+import { arquivoAceito, documentosFaltando, nomeEhDoTipo, nomePeloTipo, nomeSemExtensao, rotuloTipo } from "./documentos";
+
+describe("nome pelo tipo", () => {
+  it("usa o tipo e numera os repetidos", () => {
+    expect(nomePeloTipo("RG_CNH", "colado-09h25m07.pdf", [])).toBe("Documento de identificação.pdf");
+    expect(nomePeloTipo("HOLERITE", "IMG_1.pdf", ["Holerite.pdf", "holerite 2"])).toBe("Holerite 3.pdf");
+    expect(nomePeloTipo("DECISAO", "x.pdf", [])).toBe("Decisão ou sentença.pdf");
+    expect(nomePeloTipo("PRINTS", "PTT-1.mp3", ["Print.pdf"])).toBe("Áudio.mp3");
+  });
+  it("Outro fica com o nome do arquivo, menos se foi colado", () => {
+    expect(nomePeloTipo("OUTRO", "nota fiscal.pdf", [])).toBe("nota fiscal.pdf");
+    expect(nomePeloTipo("OUTRO", "colado-09h25m07.pdf", [])).toBe("Documento.pdf");
+  });
+  it("sabe se o nome é automático", () => {
+    expect(nomeEhDoTipo("HOLERITE", "Holerite 3.pdf")).toBe(true);
+    expect(nomeEhDoTipo("HOLERITE", "Holerite março.pdf")).toBe(false);
+    expect(nomeSemExtensao("Holerite 3.pdf")).toBe("Holerite 3");
+  });
+});
 
 describe("documentos", () => {
   it("cliente sem nada: faltam 2 fotos pessoais e 3 por causa", () => {
@@ -27,8 +45,10 @@ describe("documentos", () => {
 
   it("arquivoAceito", () => {
     expect(arquivoAceito("application/pdf", 1000)).toBeNull();
-    expect(arquivoAceito("image/jpeg", 1000)).toBe("Envie em PDF (fotos viram PDF sozinhas).");
-    expect(arquivoAceito("application/zip", 10)).toBe("Envie em PDF (fotos viram PDF sozinhas).");
+    expect(arquivoAceito("audio/mpeg", 1000)).toBeNull();
+    expect(arquivoAceito("audio/ogg", 1000)).toBe("Envie PDF, foto ou áudio.");
+    expect(arquivoAceito("image/jpeg", 1000)).toBe("Envie PDF, foto ou áudio.");
+    expect(arquivoAceito("application/zip", 10)).toBe("Envie PDF, foto ou áudio.");
     expect(arquivoAceito("application/pdf", 11 * 1024 * 1024)).toBe("Arquivo maior que 10 MB.");
     expect(arquivoAceito("application/pdf", 0)).toBe("Arquivo vazio.");
   });

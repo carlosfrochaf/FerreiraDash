@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { arquivosAssinados, chaveTelefone, escolherCliente, tipoPeloNome } from "./zapsign";
 import { abrir, fechar } from "./cifra";
+import { clienteExistente } from "./zapsign-servico";
 
 describe("tipoPeloNome", () => {
   it("reconhece os três documentos", () => {
@@ -43,6 +44,29 @@ describe("arquivosAssinados", () => {
       { origem: "zapsign:d1", nome: "Contrato de honorários.pdf", url: "https://x/1.pdf", tipo: "CONTRATO_HONORARIOS" },
       { origem: "zapsign:e1", nome: "Procuração.pdf", url: "https://x/2.pdf", tipo: "PROCURACAO" },
     ]);
+  });
+});
+
+describe("nome do arquivo do ZapSign", () => {
+  it("tira .docx/.doc do nome", () => {
+    const doc = { token: "d1", name: "Procuração.docx", signed_file: "https://z/1.pdf", extra_docs: [{ token: "e1", name: "Hipossuficiência.DOC.pdf", signed_file: "https://z/2.pdf" }] };
+    expect(arquivosAssinados(doc).map((a) => a.nome)).toEqual(["Procuração.pdf", "Hipossuficiência.pdf"]);
+  });
+});
+
+describe("clienteExistente", () => {
+  const todos = [
+    { id: "1", nome: "MARIA SOUZA", cpf: null, telefone: null },
+    { id: "2", nome: "Ana", cpf: "12345678901", telefone: null },
+  ];
+  it("CPF primeiro", () => {
+    expect(clienteExistente(todos, { nome: "Outra", cpf: "12345678901", telefone: null, email: null })?.id).toBe("2");
+  });
+  it("sem CPF/telefone conhecidos, acha pelo nome (sem acento/maiúscula)", () => {
+    expect(clienteExistente(todos, { nome: "Maria Souza", cpf: "99999999999", telefone: "11988887777", email: null })?.id).toBe("1");
+  });
+  it("ninguém parecido → null", () => {
+    expect(clienteExistente(todos, { nome: "Pedro", cpf: null, telefone: null, email: null })).toBeNull();
   });
 });
 

@@ -39,12 +39,16 @@ export function escolherCliente(signers: ZapSigner[]): { nome: string; email: st
   };
 }
 
+/** Nome sem as extensões que o ZapSign deixa (ex.: "Procuração.docx.pdf" → "Procuração"). */
+const nomeLimpo = (nome?: string | null) =>
+  (nome?.trim() || "Documento assinado").replace(/(\.(pdf|docx?|odt|rtf))+$/i, "").trim() || "Documento assinado";
+
 /** PDFs assinados do envio: o principal e os extras (ex.: procuração e declaração). */
 export function arquivosAssinados(doc: ZapDocumento): { origem: string; nome: string; url: string; tipo: TipoDoc }[] {
   return [doc, ...(doc.extra_docs ?? [])]
     .filter((a) => a.signed_file)
     .map((a) => {
-      const nome = (a.name?.trim() || "Documento assinado").replace(/\.pdf$/i, "");
+      const nome = nomeLimpo(a.name);
       return { origem: `zapsign:${a.token}`, nome: `${nome}.pdf`, url: a.signed_file!, tipo: tipoPeloNome(nome) };
     });
 }
@@ -54,6 +58,7 @@ async function chamar<T>(token: string, caminho: string, init: RequestInit = {})
     ...init,
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", ...init.headers },
     cache: "no-store",
+    signal: AbortSignal.timeout(20_000),
   });
   if (!res.ok) throw Object.assign(new Error(`ZapSign respondeu ${res.status}`), { status: res.status });
   return (await res.json()) as T;

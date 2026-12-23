@@ -13,12 +13,14 @@ import {
   Loader2,
   MessageCircle,
   Pencil,
+  Plus,
   Users,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CampoEscolha } from "@/components/ui/campo-escolha";
 import { Card, CardContent } from "@/components/ui/card";
 import { ClienteForm } from "@/components/clientes/cliente-form";
+import { BaixarPasta } from "@/components/clientes/baixar-pasta";
 import {
   DocumentosCliente,
   type DocumentoDaFicha,
@@ -146,7 +148,7 @@ export function FichaCliente({
     <div className="space-y-6">
       <section className="flex flex-wrap items-start justify-between gap-3">
         <h1 className="text-2xl font-bold tracking-tight">{cliente.nome}</h1>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {whatsapp && mensagens && cliente.telefone ? (
             <WhatsappCliente
               telefone={cliente.telefone}
@@ -165,6 +167,7 @@ export function FichaCliente({
               </Button>
             )
           )}
+          <BaixarPasta clienteId={cliente.id} />
           {podeEditar && (
             <Button
               variant="outline"
@@ -227,9 +230,20 @@ export function FichaCliente({
 
       {mostrarCausas && (
         <section className="space-y-2">
-          <h2 className="text-sm font-bold uppercase tracking-wide text-muted-foreground">
-            Causas
-          </h2>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-sm font-bold uppercase tracking-wide text-muted-foreground">
+              Causas
+            </h2>
+            {/* Lançar causa é do financeiro: só quem vê valores. */}
+            {mostrarValores && (
+              <Link
+                href={`/lancamentos/novo?modo=causa&cliente=${cliente.id}`}
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-medium hover:bg-accent"
+              >
+                <Plus className="h-3.5 w-3.5" /> Lançar causa
+              </Link>
+            )}
+          </div>
           {causas.length === 0 ? (
             <p className="text-xs text-muted-foreground">Nenhuma causa.</p>
           ) : (

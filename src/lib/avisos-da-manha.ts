@@ -76,7 +76,7 @@ export async function avisosDaManha(hoje: string): Promise<number> {
   let n = 0;
   try {
     const r = await sincronizarIntimacoes(hoje);
-    n += await avisarIntimacoesNovas(r.novas);
+    n += await avisarIntimacoesNovas(r.novas, r.audiencias);
   } catch (e) {
     console.error("[avisos] intimações", e);
   }

@@ -1,5 +1,6 @@
 "use client";
 
+import { ADVOGADO_A_DEFINIR } from "@/lib/audiencia-intimacao";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Loader2 } from "lucide-react";
@@ -36,7 +37,8 @@ export function AudienciaForm({ sugestoes, inicial, semValores = false }: Props 
   const [pending, startTransition] = useTransition();
   const [data, setData] = useState(inicial?.data ?? hojeSaoPaulo());
   const [hora, setHora] = useState(inicial?.hora ?? "");
-  const [advogadoNome, setAdvogadoNome] = useState(inicial?.advogadoNome ?? "");
+  // Lançada pela intimação: o campo começa vazio para escolher o advogado.
+  const [advogadoNome, setAdvogadoNome] = useState(inicial?.advogadoNome === ADVOGADO_A_DEFINIR ? "" : (inicial?.advogadoNome ?? ""));
   const [advogadoPix, setAdvogadoPix] = useState(inicial?.advogadoPix ?? "");
   const [pixAuto, setPixAuto] = useState(false);
 
@@ -134,11 +136,11 @@ export function AudienciaForm({ sugestoes, inicial, semValores = false }: Props 
               <Label htmlFor="aud-data">
                 Data <span className="text-rose-400">*</span>
               </Label>
-              <Input id="aud-data" type="date" value={data} onChange={(e) => setData(e.target.value)} className="h-11" />
+              <Input id="aud-data" type="date" value={data} onChange={(e) => setData(e.target.value)} className="h-11 md:h-9" />
             </div>
             <div className="w-32 space-y-2">
               <Label htmlFor="aud-hora">Hora</Label>
-              <Input id="aud-hora" type="time" value={hora} onChange={(e) => setHora(e.target.value)} className="h-11" />
+              <Input id="aud-hora" type="time" value={hora} onChange={(e) => setHora(e.target.value)} className="h-11 md:h-9" />
             </div>
           </div>
 
@@ -153,7 +155,7 @@ export function AudienciaForm({ sugestoes, inicial, semValores = false }: Props 
               value={advogadoNome}
               onChange={(e) => mudarAdvogado(e.target.value)}
               aria-invalid={invalido(advogadoNome)}
-              className={cn("h-11", invalido(advogadoNome) && "border-rose-500/60")}
+              className={cn("h-11 md:h-9", invalido(advogadoNome) && "border-rose-500/60")}
             />
             <datalist id="advogados-list">
               {sugestoes.advogados.map((a) => (
@@ -174,7 +176,7 @@ export function AudienciaForm({ sugestoes, inicial, semValores = false }: Props 
                 setPixAuto(false);
               }}
               autoComplete="off"
-              className="h-11 font-mono"
+              className="h-11 md:h-9 font-mono"
             />
             <p className="text-xs text-muted-foreground">
               {pixAuto ? "Pix já cadastrado deste advogado. " : ""}Fica salvo para todas as audiências e petições dele.
@@ -191,7 +193,7 @@ export function AudienciaForm({ sugestoes, inicial, semValores = false }: Props 
               placeholder="Escolha um processo para preencher cliente e empresa"
               value={processoNumero}
               onChange={(e) => escolherProcesso(e.target.value)}
-              className="h-11"
+              className="h-11 md:h-9"
             />
             <datalist id="aud-processos-list">
               {sugestoes.processos.map((p) => (
@@ -214,7 +216,7 @@ export function AudienciaForm({ sugestoes, inicial, semValores = false }: Props 
                 value={clienteNome}
                 onChange={(e) => setClienteNome(e.target.value)}
                 aria-invalid={invalido(clienteNome)}
-                className={cn("h-11", invalido(clienteNome) && "border-rose-500/60")}
+                className={cn("h-11 md:h-9", invalido(clienteNome) && "border-rose-500/60")}
               />
               <datalist id="aud-clientes-list">
                 {(sugestoes.clientes ?? []).map((c) => (
@@ -224,7 +226,7 @@ export function AudienciaForm({ sugestoes, inicial, semValores = false }: Props 
             </div>
             <div className="space-y-2">
               <Label htmlFor="aud-empresa">Empresa</Label>
-              <Input id="aud-empresa" value={reclamada} onChange={(e) => setReclamada(e.target.value)} className="h-11" />
+              <Input id="aud-empresa" value={reclamada} onChange={(e) => setReclamada(e.target.value)} className="h-11 md:h-9" />
             </div>
           </div>
 
@@ -239,7 +241,7 @@ export function AudienciaForm({ sugestoes, inicial, semValores = false }: Props 
                 placeholder="0,00"
                 value={valor}
                 onChange={(e) => setValor(e.target.value.replace(/\D/g, "") ? maskCurrencyInput(e.target.value) : "")}
-                className="h-11 pl-11 font-semibold tabular-nums"
+                className="h-11 md:h-9 pl-11 font-semibold tabular-nums"
               />
             </div>
             <p className="text-xs text-muted-foreground">Pode deixar em branco e definir depois da audiência.</p>
@@ -268,7 +270,7 @@ export function AudienciaForm({ sugestoes, inicial, semValores = false }: Props 
                     type="date"
                     value={dataPagamento}
                     onChange={(e) => setDataPagamento(e.target.value)}
-                    className="h-11"
+                    className="h-11 md:h-9"
                   />
                 </div>
               )}
@@ -277,7 +279,7 @@ export function AudienciaForm({ sugestoes, inicial, semValores = false }: Props 
 
           <div className="space-y-2">
             <Label htmlFor="aud-obs">Observações</Label>
-            <Input id="aud-obs" placeholder="Ex.: vara, local, link da sala" value={observacoes} onChange={(e) => setObservacoes(e.target.value)} className="h-11" />
+            <Input id="aud-obs" placeholder="Ex.: vara, local, link da sala" value={observacoes} onChange={(e) => setObservacoes(e.target.value)} className="h-11 md:h-9" />
           </div>
 
           {erro && (

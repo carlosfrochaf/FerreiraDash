@@ -61,6 +61,41 @@ export function rotuloTipo(tipo: TipoDoc): string {
   return ROTULOS[tipo] ?? tipo;
 }
 
+const EXTENSAO = /\.(pdf|mp3)$/i;
+
+/** Nome para mostrar na tela, sem ".pdf" ou ".mp3". */
+export function nomeSemExtensao(nome: string): string {
+  return nome.replace(EXTENSAO, "") || nome;
+}
+
+const NOMES: Partial<Record<TipoDoc, string>> = { RG_CNH: "Documento de identificação", PRINTS: "Print" };
+
+function nomeBase(tipo: TipoDoc, ext: string): string {
+  if (tipo === "PRINTS" && /mp3/i.test(ext)) return "Áudio";
+  return NOMES[tipo] ?? ROTULOS[tipo].replace(" / ", " ou ").replace(/ ou (.)/, (_, c: string) => ` ou ${c.toLowerCase()}`);
+}
+
+/**
+ * Nome do documento novo: o do tipo ("Holerite.pdf"), com número se já houver igual ("Holerite 2.pdf").
+ * "Outro" não diz o que é: fica o nome do arquivo, a não ser que tenha sido colado.
+ */
+export function nomePeloTipo(tipo: TipoDoc, original: string, existentes: string[]): string {
+  const ext = EXTENSAO.exec(original)?.[0].toLowerCase() ?? "";
+  if (tipo === "OUTRO" && !/^colado-/i.test(original)) return original;
+  const base = tipo === "OUTRO" ? "Documento" : nomeBase(tipo, ext);
+  const usados = new Set(existentes.map((n) => nomeSemExtensao(n).toLowerCase()));
+  let nome = base;
+  for (let n = 2; usados.has(nome.toLowerCase()); n++) nome = `${base} ${n}`;
+  return nome + ext;
+}
+
+/** O nome foi dado pelo app para este tipo (ninguém renomeou)? */
+export function nomeEhDoTipo(tipo: TipoDoc, nome: string): boolean {
+  const base = tipo === "OUTRO" ? "Documento" : nomeBase(tipo, EXTENSAO.exec(nome)?.[0] ?? "");
+  const n = nomeSemExtensao(nome);
+  return n === base || (n.startsWith(`${base} `) && /^\d+$/.test(n.slice(base.length + 1)));
+}
+
 /**
  * O que falta: fotos pessoais (em qualquer lugar), para cada causa procuração, contrato e declaração de
  * hipossuficiência dela, e o número do CPF no cadastro (`cpf`: true quando falta; só confere se for informado).
@@ -82,12 +117,12 @@ export function documentosFaltando(
 }
 
 export const TAMANHO_MAXIMO = 10 * 1024 * 1024;
-// O PJe só aceita PDF: as fotos são convertidas no navegador antes de enviar.
-const MIMES = ["application/pdf"];
+// Foto vira PDF e áudio vira MP3 no navegador, antes de enviar.
+const MIMES = ["application/pdf", "audio/mpeg"];
 
 /** Mensagem de erro se o arquivo não puder ser enviado; null se estiver tudo certo. */
 export function arquivoAceito(mime: string, tamanho: number): string | null {
-  if (!MIMES.includes(mime)) return "Envie em PDF (fotos viram PDF sozinhas).";
+  if (!MIMES.includes(mime)) return "Envie PDF, foto ou áudio.";
   if (tamanho <= 0) return "Arquivo vazio.";
   if (tamanho > TAMANHO_MAXIMO) return "Arquivo maior que 10 MB.";
   return null;

@@ -1,5 +1,8 @@
 // Documento assinado no ZapSign → cliente, documentos, ficha e aviso. Só no servidor.
-import { TipoDocumento } from "@prisma/client";
+import { TipoDocumento, type Prisma } from "@prisma/client";
+import { completarCadastro, completarEmpresa, lerContratoPadrao } from "./contrato-padrao";
+import { buscarCep, buscarCnpj } from "./consulta-publica";
+import { chaveCliente } from "./clientes";
 import { prisma } from "./prisma";
 import { abrir } from "./cifra";
 import { segredoSessao } from "./sessao";
@@ -7,7 +10,7 @@ import { TAMANHO_MAXIMO } from "./documentos";
 import { apagarArquivo, enviarArquivo, storageConfigurado } from "./storage";
 import { hojeSaoPaulo } from "./datas";
 import { avisarUsuarios } from "./fichas-servico";
-import { arquivosAssinados, chaveTelefone, detalharDocumento, escolherCliente } from "./zapsign";
+import { arquivosAssinados, chaveTelefone, detalharDocumento, escolherCliente, type ZapDocumento } from "./zapsign";
 
 export const ID_ZAPSIGN = "zapsign";
 
@@ -26,11 +29,22 @@ export async function lerZapsign(): Promise<{ token: string; segredo: string } |
 
 const digitos = (s: string | null) => (s ?? "").replace(/\D/g, "");
 
-async function acharOuCriarCliente(p: NonNullable<ReturnType<typeof escolherCliente>>): Promise<{ id: string; nome: string; novo: boolean }> {
+type Pessoa = NonNullable<ReturnType<typeof escolherCliente>>;
+type ClienteBusca = { id: string; nome: string; cpf: string | null; telefone: string | null };
+
+/** Cliente já cadastrado: CPF, depois telefone, depois o mesmo nome (sem acento/maiúscula). */
+export function clienteExistente<T extends ClienteBusca>(todos: T[], p: Pessoa): T | null {
+  return (
+    (p.cpf && todos.find((c) => digitos(c.cpf) === p.cpf)) ||
+    (p.telefone && todos.find((c) => chaveTelefone(c.telefone) === p.telefone)) ||
+    todos.find((c) => chaveCliente(c.nome) === chaveCliente(p.nome)) ||
+    null
+  );
+}
+
+async function acharOuCriarCliente(p: Pessoa): Promise<{ id: string; nome: string; novo: boolean }> {
   const todos = await prisma.cliente.findMany({ select: { id: true, nome: true, cpf: true, telefone: true } });
-  const porCpf = p.cpf ? todos.find((c) => digitos(c.cpf) === p.cpf) : undefined;
-  const porTel = !porCpf && p.telefone ? todos.find((c) => chaveTelefone(c.telefone) === p.telefone) : undefined;
-  const achado = porCpf ?? porTel;
+  const achado = clienteExistente(todos, p);
   if (achado) {
     // Completa o que faltava no cadastro, sem sobrescrever.
     const atual = await prisma.cliente.findUniqueOrThrow({ where: { id: achado.id } });
@@ -104,6 +118,9 @@ export async function processarAssinatura(token: string, docToken: string): Prom
     (await prisma.ficha.findFirst({ where: { clienteId: cliente.id, situacao: "RASCUNHO" }, select: { id: true } })) ??
     (await prisma.ficha.create({ data: { clienteId: cliente.id, dados: { dataAtendimento: hojeSaoPaulo() } }, select: { id: true } }));
 
+  // Lê o Contrato Padrão e completa cadastro e ficha. Falhar aqui não atrapalha o resto.
+  await completarPeloContrato(doc, cliente.id, rascunho.id).catch((e) => console.error("[zapsign] leitura do contrato", e));
+
   await avisarUsuarios(
     { perfil: { in: ["DONO", "SECRETARIA"] } },
     {
@@ -115,4 +132,32 @@ export async function processarAssinatura(token: string, docToken: string): Prom
   ).catch((err) => console.error("[zapsign] aviso", err));
 
   return { situacao: "pronto", clienteId: cliente.id, novos };
+}
+
+/** Lê nascimento, CPF, endereço, CEP, telefone, empresa e CNPJ do contrato assinado; só preenche o que está vazio. */
+async function completarPeloContrato(doc: ZapDocumento, clienteId: string, fichaId: string) {
+  const arquivo = arquivosAssinados(doc).find((a) => a.tipo === "CONTRATO_HONORARIOS");
+  if (!arquivo) return;
+  const pdf = await baixarPdf(arquivo.url);
+  if (!pdf) return;
+  const { extractText, getDocumentProxy } = await import("unpdf");
+  const { text } = await extractText(await getDocumentProxy(new Uint8Array(await pdf.arrayBuffer())), { mergePages: true });
+  const d = lerContratoPadrao(text);
+  if (Object.keys(d).length === 0) return;
+  const [cep, achada] = await Promise.all([d.cep ? buscarCep(d.cep) : null, d.cnpj ? buscarCnpj(d.cnpj) : null]);
+
+  const atual = await prisma.cliente.findUnique({
+    where: { id: clienteId },
+    select: { cpf: true, telefone: true, endereco: true, cep: true, cidadeUf: true, dataNascimento: true },
+  });
+  if (atual) {
+    const novo = completarCadastro(atual, d, cep?.cidadeUf ?? null);
+    if (Object.keys(novo).length) await prisma.cliente.update({ where: { id: clienteId }, data: novo });
+  }
+  if (!d.empresa && !d.cnpj) return;
+  const ficha = await prisma.ficha.findUnique({ where: { id: fichaId }, select: { dados: true } });
+  if (!ficha) return;
+  const dados = (ficha.dados && typeof ficha.dados === "object" ? ficha.dados : {}) as Record<string, unknown>;
+  const empresa = completarEmpresa(dados.empresa as Parameters<typeof completarEmpresa>[0], d, typeof achada === "object" ? achada : null);
+  await prisma.ficha.update({ where: { id: fichaId }, data: { dados: { ...dados, empresa } as Prisma.InputJsonValue } });
 }

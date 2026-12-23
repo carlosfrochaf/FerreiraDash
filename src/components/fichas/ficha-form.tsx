@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   CheckCircle2,
@@ -23,6 +23,7 @@ import type { FichaSerializada } from "@/lib/fichas-servico";
 import { mesclarConversa, type Extracao } from "@/lib/conversa-ficha";
 import { buscarCep, buscarCnpj, cepValido, cnpjValido, preencherVazios } from "@/lib/consulta-publica";
 import { PreencherPelaConversa } from "./preencher-conversa";
+import { useSalvarSozinho } from "./usar-salvar-sozinho";
 import type { ClienteSerializado } from "@/lib/clientes-servico";
 import {
   BLOCOS,
@@ -319,6 +320,23 @@ export function FichaForm({
     return r.preenchidos;
   }
 
+  const estado = useMemo(
+    () => ({ empresa, advogado, causa, cliente: cli as Record<string, unknown>, dados: dados as Record<string, unknown> }),
+    [empresa, advogado, causa, cli, dados],
+  );
+  const { situacao, gravarAgora } = useSalvarSozinho({
+    id: ficha.id,
+    ativo: podeEditar,
+    estado,
+    aoReceber: (e) => {
+      setEmpresa(e.empresa);
+      setAdvogado(e.advogado);
+      setCausa(e.causa);
+      setCli(e.cliente as Record<string, Valor>);
+      setDados(e.dados as FichaDados);
+    },
+  });
+
   /** `word`: salva e baixa a ficha em Word, já com o que está na tela. */
   function salvar(enviar: boolean, word = false) {
     setMsg(null);
@@ -327,36 +345,23 @@ export function FichaForm({
       if (motivo) return setMsg({ ok: false, texto: motivo });
     }
     start(async () => {
-      const corpo = {
-        empresa,
-        dados,
-        cliente: Object.fromEntries(
-          Object.entries(cli).map(([k, v]) => [k, v ?? ""]),
-        ),
-        ...(podeTrocarAdvogado && { advogadoChave: advogado || null }),
-        ...(causas && { recebimentoId: causa || null }),
-        ...(enviar && { acao: "enviar" }),
-      };
-      const res = await fetch(`/api/fichas/${ficha.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(corpo),
-      }).catch(() => null);
-      const j = await res?.json().catch(() => ({}));
-      if (!res?.ok)
-        return setMsg({
-          ok: false,
-          texto: j?.error ?? "Não foi possível salvar.",
-        });
+      if (!(await gravarAgora())) return; // o motivo aparece na barra
+      if (enviar) {
+        const res = await fetch(`/api/fichas/${ficha.id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ acao: "enviar" }),
+        }).catch(() => null);
+        const j = await res?.json().catch(() => ({}));
+        if (!res?.ok) return setMsg({ ok: false, texto: j?.error ?? "Não foi possível enviar." });
+      }
       setMsg({
         ok: true,
-        texto: enviar
-          ? "Ficha enviada ao advogado."
-          : word
-            ? "Ficha salva. Baixando o Word…"
-            : "Ficha salva.",
+        texto: enviar ? "Ficha enviada ao advogado." : word ? "Ficha salva. Word baixado." : "Ficha salva.",
       });
       if (word) window.location.href = linkWord;
+      // O aviso some sozinho para não parecer que ainda está baixando.
+      setTimeout(() => setMsg(null), 4000);
       router.refresh();
     });
   }
@@ -579,11 +584,12 @@ export function FichaForm({
 
       <div className="sticky bottom-24 z-30 rounded-2xl border border-border bg-background/95 p-3 backdrop-blur md:bottom-4">
         <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-end gap-2">
-          {msg && (
+          {(msg || situacao.texto) && (
             <p
-              className={`mr-auto text-sm ${msg.ok ? "text-emerald-400" : "text-rose-300"}`}
+              role="status"
+              className={`mr-auto text-sm ${(msg ? !msg.ok : situacao.tipo === "erro") ? "text-rose-300" : situacao.tipo === "salvando" && !msg ? "text-muted-foreground" : "text-emerald-400"}`}
             >
-              {msg.texto}
+              {msg?.texto ?? situacao.texto}
             </p>
           )}
           {podeEditar ? (

@@ -1,4 +1,5 @@
 // Documento assinado no ZapSign → cliente, documentos, ficha e aviso. Só no servidor.
+import { areasDoEscritorio } from "./configuracao";
 import { TipoDocumento, type Prisma } from "@prisma/client";
 import { completarCadastro, completarEmpresa, lerContratoPadrao } from "./contrato-padrao";
 import { buscarCep, buscarCnpj } from "./consulta-publica";
@@ -114,12 +115,15 @@ export async function processarAssinatura(token: string, docToken: string): Prom
   }
   if (novos === 0) return { situacao: "ignorado", motivo: "nenhum arquivo novo", clienteId: cliente.id };
 
+  // Sem o trabalhista marcado, a ficha nasce vazia na primeira área do escritório.
+  const areas = await areasDoEscritorio();
+  const areaNova = areas.includes("TRABALHISTA") ? "TRABALHISTA" : areas[0];
   const rascunho =
     (await prisma.ficha.findFirst({ where: { clienteId: cliente.id, situacao: "RASCUNHO" }, select: { id: true } })) ??
-    (await prisma.ficha.create({ data: { clienteId: cliente.id, dados: { dataAtendimento: hojeSaoPaulo() } }, select: { id: true } }));
+    (await prisma.ficha.create({ data: { clienteId: cliente.id, area: areaNova, dados: { dataAtendimento: hojeSaoPaulo() } }, select: { id: true } }));
 
-  // Lê o Contrato Padrão e completa cadastro e ficha. Falhar aqui não atrapalha o resto.
-  await completarPeloContrato(doc, cliente.id, rascunho.id).catch((e) => console.error("[zapsign] leitura do contrato", e));
+  // Lê o Contrato Padrão e completa cadastro e ficha (só o trabalhista tem esse modelo). Falhar aqui não atrapalha o resto.
+  if (areaNova === "TRABALHISTA") await completarPeloContrato(doc, cliente.id, rascunho.id).catch((e) => console.error("[zapsign] leitura do contrato", e));
 
   await avisarUsuarios(
     { perfil: { in: ["DONO", "SECRETARIA"] } },

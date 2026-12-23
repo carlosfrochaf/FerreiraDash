@@ -1,3 +1,4 @@
+import { areaDaFicha, type Area } from "./areas";
 import webpush from "web-push";
 import { z } from "zod";
 import type { Prisma } from "@prisma/client";
@@ -57,6 +58,7 @@ export type FichaSerializada = {
   clienteId: string;
   advogadoChave: string | null;
   empresa: string | null;
+  area: Area;
   situacao: "RASCUNHO" | "ENVIADA";
   dados: FichaDados;
   recebimentoId: string | null;
@@ -72,6 +74,7 @@ export function serializarFicha(f: Prisma.FichaGetPayload<object>): FichaSeriali
     clienteId: f.clienteId,
     advogadoChave: f.advogadoChave,
     empresa: f.empresa,
+    area: areaDaFicha(f.area),
     situacao: f.situacao,
     dados: dados.success ? dados.data : {},
     recebimentoId: f.recebimentoId,

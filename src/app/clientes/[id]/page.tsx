@@ -13,6 +13,8 @@ import { advogadosConhecidos } from "@/lib/usuarios";
 import { listarModelos } from "@/lib/mensagens-servico";
 import { contextoWhatsapp } from "@/lib/mensagens-cliente";
 import { APP_NAME } from "@/lib/constants";
+import { areasDoEscritorio } from "@/lib/configuracao";
+import { areaDaFicha } from "@/lib/areas";
 import { filtroClientesDoUsuario } from "@/lib/acesso-clientes";
 import { filtroDoUsuario } from "@/lib/acesso-dados";
 
@@ -36,6 +38,7 @@ export default async function ClientePage({ params, searchParams }: { params: Pr
   });
   if (!c) notFound();
   const advogados = new Map((await advogadosConhecidos()).map((a) => [a.chave, a.nome]));
+  const areas = await areasDoEscritorio();
   const mensagens = editaClientes(eu.perfil)
     ? { modelos: await listarModelos(), ctx: contextoWhatsapp(c), escritorio: APP_NAME, abrir: (await searchParams).avisar === "1" }
     : undefined;
@@ -84,11 +87,13 @@ export default async function ClientePage({ params, searchParams }: { params: Pr
         fichas={c.fichas.map((f) => ({
           id: f.id,
           empresa: f.empresa,
+          area: areaDaFicha(f.area),
           advogadoNome: f.advogadoChave ? (advogados.get(f.advogadoChave) ?? f.advogadoChave) : null,
           situacao: f.situacao,
           criadaEm: dataDoDb(f.createdAt),
         }))}
         podeCriarFicha={editaClientes(eu.perfil)}
+        areas={areas}
         podeEnviarDocs={editaClientes(eu.perfil) || advogado}
         apagaSoOsMeus={advogado ? eu.id : undefined}
         mostrarCausas={!advogado}

@@ -1,5 +1,6 @@
 "use client";
 
+import type { Area } from "@/lib/areas";
 import {
   WhatsappCliente,
   type ContextoWhatsapp,
@@ -55,6 +56,7 @@ export function FichaCliente({
   mostrarValores = true,
   fichas = [],
   podeCriarFicha = false,
+  areas = ["TRABALHISTA"],
   podeEnviarDocs = podeEditar,
   apagaSoOsMeus,
   mostrarCausas = true,
@@ -71,6 +73,8 @@ export function FichaCliente({
   mostrarValores?: boolean;
   fichas?: FichaResumo[];
   podeCriarFicha?: boolean;
+  /** Áreas do direito do escritório (ver Meu escritório). */
+  areas?: Area[];
   podeEnviarDocs?: boolean;
   apagaSoOsMeus?: string;
   mostrarCausas?: boolean;
@@ -226,6 +230,7 @@ export function FichaCliente({
         clienteId={cliente.id}
         fichas={fichas}
         podeCriar={podeCriarFicha}
+        areas={areas}
       />
 
       {mostrarCausas && (

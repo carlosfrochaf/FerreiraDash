@@ -1,4 +1,5 @@
 // Avisos extras da manhã: ficha parada (todo dia) e resumo da semana (segunda). Só no servidor.
+import { casoNoAviso } from "./areas";
 import { prisma } from "./prisma";
 import { dataDoDb, dataParaDb } from "./datas";
 import { avisarUsuarios, avisarAdvogado } from "./fichas-servico";
@@ -14,7 +15,7 @@ function somarDias(data: string, n: number): string {
 async function avisarFichasParadas(hoje: string): Promise<number> {
   const enviadas = await prisma.ficha.findMany({
     where: { situacao: "ENVIADA", enviadaEm: { not: null } },
-    select: { id: true, clienteId: true, empresa: true, advogadoChave: true, enviadaEm: true, cliente: { select: { nome: true } } },
+    select: { id: true, clienteId: true, empresa: true, area: true, advogadoChave: true, enviadaEm: true, cliente: { select: { nome: true } } },
   });
   if (enviadas.length === 0) return 0;
   const peticoes = await prisma.peticao.findMany({
@@ -22,7 +23,7 @@ async function avisarFichasParadas(hoje: string): Promise<number> {
     select: { clienteId: true, createdAt: true },
   });
   const paradas = fichasParadas(
-    enviadas.map((f) => ({ id: f.id, clienteId: f.clienteId, clienteNome: f.cliente.nome, empresa: f.empresa, advogadoChave: f.advogadoChave, enviadaEm: dataDoDb(f.enviadaEm!) })),
+    enviadas.map((f) => ({ id: f.id, clienteId: f.clienteId, clienteNome: f.cliente.nome, empresa: casoNoAviso(f.area, f.empresa), advogadoChave: f.advogadoChave, enviadaEm: dataDoDb(f.enviadaEm!) })),
     peticoes.map((p) => ({ clienteId: p.clienteId!, criadaEm: dataDoDb(p.createdAt) })),
     hoje,
   );

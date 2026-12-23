@@ -27,6 +27,12 @@ export function rotuloArea(area: Area): string {
   return AREAS.find((a) => a.id === area)?.rotulo ?? area;
 }
 
+/** O que o aviso no celular pode dizer do caso. Família corre em segredo de justiça: nada. */
+export function casoNoAviso(area: string | null | undefined, empresa: string | null | undefined): string | null {
+  if (areaDaFicha(area) === "FAMILIA") return null;
+  return empresa?.trim() || null;
+}
+
 export type FichaDaArea = {
   /** Guardado em `ficha.empresa`: é o título da ficha e é obrigatório para enviar ao advogado. */
   campoCaso: { rotulo: string; opcoes: readonly string[] };

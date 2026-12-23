@@ -119,7 +119,7 @@ export async function processarAssinatura(token: string, docToken: string): Prom
   const areas = await areasDoEscritorio();
   const areaNova = areas.includes("TRABALHISTA") ? "TRABALHISTA" : areas[0];
   const rascunho =
-    (await prisma.ficha.findFirst({ where: { clienteId: cliente.id, situacao: "RASCUNHO" }, select: { id: true } })) ??
+    (await prisma.ficha.findFirst({ where: { clienteId: cliente.id, situacao: "RASCUNHO", area: areaNova }, select: { id: true } })) ??
     (await prisma.ficha.create({ data: { clienteId: cliente.id, area: areaNova, dados: { dataAtendimento: hojeSaoPaulo() } }, select: { id: true } }));
 
   // Lê o Contrato Padrão e completa cadastro e ficha (só o trabalhista tem esse modelo). Falhar aqui não atrapalha o resto.

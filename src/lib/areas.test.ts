@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AREAS, FICHAS, areaDaFicha, ehArea, tiposDaCausaPara } from "./areas";
+import { AREAS, FICHAS, areaDaFicha, casoNoAviso, ehArea, tiposDaCausaPara } from "./areas";
 import { TIPOS_DA_CAUSA, TODOS_OS_TIPOS, rotuloTipo } from "./documentos";
 
 describe("áreas", () => {
@@ -50,5 +50,14 @@ describe("áreas", () => {
 
   it("todo tipo de documento tem rótulo", () => {
     for (const t of TODOS_OS_TIPOS) expect(rotuloTipo(t)).not.toContain("_");
+  });
+});
+
+describe("casoNoAviso", () => {
+  it("família não mostra o caso no celular (segredo de justiça)", () => {
+    expect(casoNoAviso("FAMILIA", "Divórcio")).toBeNull();
+    expect(casoNoAviso("CIVEL", "Voo")).toBe("Voo");
+    expect(casoNoAviso(null, "Mercado X")).toBe("Mercado X");
+    expect(casoNoAviso("CIVEL", "  ")).toBeNull();
   });
 });

@@ -1,3 +1,4 @@
+import { casoNoAviso } from "@/lib/areas";
 import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
@@ -84,7 +85,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       await avisarAdvogado(advogadoChave, {
         title: "Nova ficha para você",
         // Família corre em segredo de justiça: o aviso no celular não diz o caso.
-        body: atual.area === "FAMILIA" ? `Ficha nova de ${nome}` : `${nome} × ${empresa}`,
+        body: casoNoAviso(atual.area, empresa) ? `${nome} × ${casoNoAviso(atual.area, empresa)}` : `Ficha nova de ${nome}`,
         url: `/clientes/${atual.clienteId}/fichas/${id}`,
         tag: "ficha",
       }).catch((err) => console.error("[ficha] aviso ao advogado", err));
